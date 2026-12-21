@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>promptto · Assistant picker</title>
+<script type="module" src="./dist/promptto.js"></script>
+<style>
+  body { max-width: 40rem; margin: 5vh auto; padding: 0 1rem; font: 1.1rem/1.5 system-ui; color: #163937; background: #faf9f3 }
+  h1 { font: bold 3rem Georgia; margin: .1em 0 }
+  small { font: 600 .72rem system-ui; letter-spacing: .16em; color: #176356 }
+  h2 { font-size: 1rem; margin-top: 2.5rem }
+  prompt-to { display: block; background: white; border: 1px solid #cadad4; border-radius: .75rem; padding: 1rem; box-shadow: 0 4px 12px #16393706 }
+  prompt-to > textarea { display: block; box-sizing: border-box; width: 100%; font: inherit; color: inherit; border: none; padding: 0; resize: vertical }
+  a { color: #15695a; overflow-wrap: anywhere }
+  #registry summary { cursor: pointer; font-weight: 600 }
+  #registry { padding-top: 1em; margin: 2rem 0; border-top: 1px solid #cadad4 }
+  #registry input { font: inherit; padding: .35em; max-width: 95%; margin: .4rem 0 }
+  #registry output { display: block; font-weight: 600 }
+</style>
+<main>
+  <small>COMPONENT PREVIEW</small> <a style="float:right;font-size:.9rem" href="/compare.html">Compare examples →</a>
+  <h1>promptto</h1>
+  <p id="hint">Use ▾ to choose an assistant. This demo simulates app launches.</p>
+  <h2>Plain text</h2>
+  <prompt-to preview>Explain this project to me.</prompt-to>
+  <h2>With a reference</h2>
+  <prompt-to preview clients="codex cursor">
+    <textarea readonly aria-label="Prompt">Walk me through setting up this project.</textarea>
+    <a data-context href="https://example.org/docs/setup">https://example.org/docs/setup</a>
+  </prompt-to>
+  <section id="registry" hidden>
+    <details><summary>Publisher settings</summary>
+    <h2>Provider registry</h2>
+    <p>Try changing the provider order for the example above. Clear the field for Copy only.</p>
+    <label for="clients">Allowed providers (<code>clients</code>)</label><br>
+    <input id="clients" spellcheck="false" autocomplete="off">
+    <output for="clients"></output>
+    <p>Production links require verified client support.</p>
+    </details>
+  </section>
+</main>
+<script type="module">
+  const example = document.querySelector("prompt-to[clients]");
+  const panel = document.querySelector("#registry");
+  const field = panel.querySelector("input");
+  function render() {
+    example.setAttribute("clients", field.value);
+    panel.querySelector("output").value =
+      example.providers.map(p => p.name).join(" → ") || "Copy only";
+  }
+  if (customElements.get("prompt-to")) {
+    if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+      document.querySelector("#hint").textContent =
+        "Use ▾ to choose an assistant. Codex uses a real app link. Cursor is simulated.";
+      for (const sample of document.querySelectorAll("prompt-to[preview]")) {
+        sample.addEventListener("promptto-preview", event => {
+          const { id, draft } = event.detail;
+          if (id !== "codex") return;
+          event.preventDefault();
+          window.location.assign("codex://new?prompt=" + encodeURIComponent(draft));
+        });
+      }
+    }
+    field.value = example.getAttribute("clients");
+    field.addEventListener("input", render);
+    render();
+    panel.hidden = false;
+  }
+</script>
+</html>

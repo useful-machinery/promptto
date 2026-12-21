@@ -1,0 +1,53 @@
+# promptto
+
+`<prompt-to>` lets readers copy a prompt from a web page and review it in their preferred assistant. The source remains selectable even if JavaScript fails.
+
+## First pilot
+
+Compare the same Useful Machinery setup task with and without the component. With participants’ consent, record time to an editable draft, task completion and fallback use. Keep measurement outside the component.
+
+## Release gate
+
+Start with Copy on every platform. Before enabling a destination, record the OS, browser, client version, date, maximum verified encoded length and evidence of draft fidelity, safe cancellation and explicit submission. A generated URL alone cannot demonstrate any of these properties. Keep shared preferences separate from the default build.
+
+## Try it locally
+
+Use Node 24, npm and Google Chrome. Run from the project root.
+
+```sh
+npm ci
+npm test
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the pilot page](http://127.0.0.1:8000/). The split button starts with Copy prompt. Use the arrow to choose an assistant. On loopback hosts the demo listens for `promptto-preview` on its examples and requests a real `codex://new?prompt=…` launch on selection. Use synthetic prompts for testing. Cursor and nonlocal previews remain simulated. The production verification table is unchanged. Verified handoffs go straight to the selected app, where the reader can edit or cancel before sending. Try Copy prompt on each example and paste into a text editor. The second draft should end with a blank line and `Context: https://example.org/docs/setup`. The Chrome tests use a simulated clipboard. Verify real clipboard permissions and screen-reader announcements manually before a pilot.
+
+The last action you choose from the arrow becomes the default on this origin. Choose **Copy prompt** to copy and clear the saved assistant. Using a copy-only fallback leaves your preference intact. Escape closes the list. The demo stores only the ID in `promptto.preview.provider`. Live choices use `promptto.provider`. If storage fails, choices last for this page only. The core exports `createPreference(() => storage, key)` for custom storage.
+
+## Embed
+
+Run `npm run build` and vendor `dist/promptto.js` at the path below. The build checks the 10 KiB gzip budget. The standalone formatter lives in `dist/core.js` and requires no DOM.
+
+```html
+<script type="module" src="/assets/promptto.js"></script>
+<prompt-to>Explain this project to me.</prompt-to>
+
+<prompt-to clients="codex cursor">
+  <textarea readonly aria-label="Prompt">Walk me through setting up this project.</textarea>
+  <a data-context href="https://example.org/docs/setup">https://example.org/docs/setup</a>
+</prompt-to>
+```
+
+Use one direct text node or one read-only textarea. Escape dynamic content for its HTML context. Keep the optional reference label identical to the full HTTPS URL. The component reads the current textarea value on click. Invalid markup stays in place with a validation message.
+
+## Provider registry
+
+Expand **Publisher settings**. The [demo registry](http://127.0.0.1:8000/#registry) edits the second example’s `clients` attribute. Omit it for the bundled order, use `clients="cursor codex"` to reorder, or use `clients=""` for Copy only. Unknown IDs and later duplicates are ignored. The element’s `providers` getter returns the current list of candidate IDs and names. Listing a provider says nothing about whether its app is installed or verified.
+
+The DOM-free core exports `listProviders(clients)` and `resolveHandoff({ id, clients, text, context, target })`. Pass the current allowlist and original prompt text. The resolver validates the draft and returns a URL only for the selected provider and an exact verified OS, browser and client version. Missing target information, commands, mentions and overlong encoded drafts yield `undefined`. Invalid drafts and unsupported options throw. The caller must keep Copy available.
+
+Adapter definitions and the reviewed compatibility table live in `src/providers.ts`. Only add verification rows with dated evidence and a tested maximum length for the percent-encoded draft including context. Test fixtures never enter the bundled table. Both providers currently have zero verified combinations, so embeds without `preview` offer Copy only. For verified integrations, assign `element.targets` a map from provider ID to known `{ os, browser, clientVersion }` values. Leave unknown targets unset. Never derive this object from untrusted link parameters. The browser does not probe for installed apps or infer client versions.
+
+## Current limits
+
+Shared preferences across sites remain out of scope for the local component. No telemetry is collected. The example uses placeholder setup text. Package publication, locked Nix builds, reproducibility checks and signing remain future work.

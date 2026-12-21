@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare prompt controls · promptto</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f1;color:#163937;font:16px/1.5 system-ui}
+main{max-width:1050px;margin:0 auto;padding:32px 22px 60px}
+nav,header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{border-bottom:1px solid #cadad4;padding-bottom:18px}
+a{color:#176356;text-underline-offset:3px}
+nav a{font-weight:600;text-decoration:none}
+h1{font: bold clamp(2rem,5vw,3.4rem)/1.05 Georgia;letter-spacing:-.04em;margin:32px 0 12px}
+p{margin:0 0 1rem;max-width:78ch;color:#425b59}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+article{display:flex;flex-direction:column;min-width:0;background:white;padding:21px;border:1px solid #d4dfda;border-radius:16px}
+article:first-child{border-color:#478e7f}
+h2{font-size:1.12rem;letter-spacing:-.02em;margin:0}
+header span{font-size:.76rem;color:#43615d;font-weight:600}
+article p{font-size:.91rem;margin:8px 0 16px}
+.demo{margin-top:auto;padding:16px;background:#f4f5f6;color:#18191c;border-radius:10px;font-size:.87rem}
+article:first-child .demo{background:#eaf5ee}
+.row{justify-content:flex-start;gap:6px}
+button,summary{font:inherit;font-weight:550;cursor:pointer;border-radius:7px;background:white;border:1px solid #d5d9dc;color:inherit;padding:8px 11px}
+button:hover,summary:hover{box-shadow:0 0 0 2px #80808040}
+button.dark{background:#19191c;color:white;border-color:#19191c}
+button.green{background:#176356;color:white;border-color:#176356}
+button.link{background:none;border:none;color:#17549e;padding:6px 3px}
+.sample{font: .84rem/1.5 ui-monospace,monospace;margin:0 0 12px;overflow-wrap:anywhere}
+footer{font-size:.82rem;margin-top:17px}
+output{display:block;color:#176356;font-size:.86rem;font-weight:550}
+output:not(:empty){margin-top:12px}
+summary{width:fit-content}
+details[open] summary{margin-bottom:10px}
+[aria-pressed=true]{background:#25252a;color:white}
+#project{margin-top:12px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}article{padding:16px}main{padding:20px 14px}}
+</style>
+<main>
+<nav><a href="/">← promptto demo</a><button id="reset">Reset examples</button></nav>
+<h1>From a page to an assistant</h1>
+<p>Try six ways to hand off the same setup task. These simplified examples simulate the controls locally. They never use your clipboard or open an assistant. Each source link opens the original.</p>
+<p>Counts start at the controls shown and stop at Copy or the destination choice. Switching apps, pasting, signing in and sending are extra.</p>
+<div class="grid">
+<article>
+<header><h2>promptto</h2><span>1 click to repeat · 2 to switch</span></header>
+<p>Start with Copy. Your last choice becomes the main action.</p>
+<div class="demo">
+<div class="sample">Help me set up this project.</div>
+<div class="row" style="gap:0"><button class="green" style="border-radius:7px 0 0 7px" data-copy>Copy prompt</button><button class="green" style="border-radius:0 7px 7px 0;border-left-color:#ffffff66" aria-label="Choose assistant" aria-expanded="false" id="choose">▾</button></div>
+<div id="options" hidden style="margin-top:6px"><button data-app="Codex">Open in Codex</button> <button data-app="Cursor">Open in Cursor</button> <button data-copy hidden>Copy prompt</button></div>
+</div>
+<footer><span>Split button</span><a href="/">Try the full component →</a></footer>
+</article>
+<article>
+<header><h2>Can I vibecode this?</h2><span>1 click to choose</span></header>
+<p>Copy leads the row. Smaller links keep three assistants visible without three prominent buttons.</p>
+<div class="demo">
+<div class="row"><button class="dark" data-copy>Copy prompt</button><button class="link" data-app="Claude Code">Claude Code ↗</button><button class="link" data-app="Codex">Codex ↗</button><button class="link" data-app="Cursor">Cursor ↗</button></div>
+<div class="sample" style="margin:12px 0 0">Help me set up this project.</div>
+</div>
+<footer><span>Copy first, app links alongside</span><a href="https://canivibecodethis.com/cursor" target="_blank" rel="noopener">See the prompt ↗</a></footer>
+</article>
+<article>
+<header><h2>shadcn/ui · Create</h2><span>1 click to copy inside dialog</span></header>
+<p>Get Code → New Project leads here. Prompt is the default. Command gives developers a terminal alternative.</p>
+<div class="demo">
+<div class="row"><button aria-pressed="true" data-tab="prompt">Prompt</button><button aria-pressed="false" data-tab="command">Command</button></div>
+<div class="sample" id="project">Help me set up this project.</div>
+<button class="dark" data-copy id="copyProject">Copy prompt</button>
+</div>
+<footer><a href="https://github.com/shadcn-ui/ui/pull/12947" target="_blank" rel="noopener">Design notes ↗</a><a href="https://ui.shadcn.com/create" target="_blank" rel="noopener">Open Create ↗</a></footer>
+</article>
+<article>
+<header><h2>Vercel · Connect</h2><span>1 click to copy</span></header>
+<p>A single copy action sits beside the docs link. Readers choose where to paste the setup instructions.</p>
+<div class="demo">
+<div class="sample">Help me set up this project.</div>
+<div class="row"><button class="dark" data-copy>Copy Prompt</button><a target="_blank" rel="noopener" href="https://vercel.com/docs/connect">Read the docs ↗</a></div>
+</div>
+<footer><a href="https://vercel.com/kb/prompts" target="_blank" rel="noopener">Prompt library ↗</a><a href="https://vercel.com/connect" target="_blank" rel="noopener">See Connect ↗</a></footer>
+</article>
+<article>
+<header><h2>Mintlify</h2><span>2 clicks to choose</span></header>
+<p>A contextual menu groups page actions and assistants. It scales to more destinations but hides their names until opened.</p>
+<div class="demo">
+<div class="sample">Project setup guide</div>
+<details><summary>Page actions</summary><div class="row"><button data-copy>Copy page</button><button data-app="ChatGPT">Open in ChatGPT</button><button data-app="Claude">Open in Claude</button></div></details>
+</div>
+<footer><span>Page context</span><a target="_blank" rel="noopener" href="https://www.mintlify.com/docs/ai/contextual-menu">See menu options ↗</a></footer>
+</article>
+<article>
+<header><h2>shadcn/ui · v0</h2><span>1 click to choose</span></header>
+<p>The publisher chooses a single destination. This passes a registry item URL so the reader can customize a component.</p>
+<div class="demo">
+<div class="sample">Project starter · registry item</div>
+<button class="dark" data-app="v0">Open in v0 ↗</button>
+</div>
+<footer><span>Fixed destination</span><a target="_blank" rel="noopener" href="https://ui.shadcn.com/docs/registry/open-in-v0">See implementation ↗</a></footer>
+</article>
+</div>
+<p>For another implementation, <a href="https://github.com/anxkhn/open-in-agent" target="_blank" rel="noopener">open-in-agent</a> offers per-agent buttons and static badges. Its compatibility claims are separate from promptto’s verification process.</p>
+</main>
+<script type="module">
+const tabs = document.querySelectorAll("[data-tab]");
+function selectTab(tab) {
+  for (const item of tabs) item.setAttribute("aria-pressed", String(item === tab));
+  const command = tab.dataset.tab === "command";
+  document.querySelector("#project").textContent = command ? "npx shadcn@latest init" : "Help me set up this project.";
+  document.querySelector("#copyProject").textContent = command ? "Copy command" : "Copy prompt";
+}
+const choose = document.querySelector("#choose");
+const options = document.querySelector("#options");
+function expand(show) {
+  options.hidden = !show;
+  choose.setAttribute("aria-expanded", String(show));
+}
+function setDefault(app) {
+  const primary = choose.previousElementSibling;
+  primary.textContent = app ? "Open in " + app : "Copy prompt";
+  primary.toggleAttribute("data-copy", !app);
+  primary.dataset.app = app || "";
+  for (const option of options.children) option.hidden = option.dataset.app === app;
+  expand(false);
+}
+choose.onclick = () => expand(options.hidden);
+for (const demo of document.querySelectorAll(".demo")) {
+  const result = document.createElement("output");
+  demo.append(result);
+  let clicks = 0;
+  demo.addEventListener("click", event => {
+    const control = event.target.closest("button,summary");
+    if (!control) return;
+    clicks++;
+    if (control.hasAttribute("data-tab")) selectTab(control);
+    const action = control.dataset.app ? control.dataset.app + " selected" :
+      control.hasAttribute("data-copy") ? "Switch apps and paste next" : "Choose an action";
+    result.textContent = clicks + (clicks === 1 ? " click · " : " clicks · ") + action;
+    if (control.dataset.app || control.hasAttribute("data-copy")) {
+      clicks = 0;
+      if (demo.contains(choose)) setDefault(control.dataset.app || undefined);
+      const menu = control.closest("details");
+      if (menu) { menu.open = false; menu.querySelector("summary").focus(); }
+    }
+  });
+  document.querySelector("#reset").addEventListener("click", () => {
+    result.textContent = "";
+    clicks = 0;
+    const menu = demo.querySelector("details");
+    if (menu) menu.open = false;
+    if (demo.contains(choose)) setDefault();
+    selectTab(tabs[0]);
+  });
+}
+</script>
+</html>

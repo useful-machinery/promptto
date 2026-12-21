@@ -1,0 +1,14 @@
+{
+  "name": "promptto",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && esbuild src/element.ts --bundle --format=esm --minify --outfile=dist/promptto.js && node scripts/size.js",
+    "test": "npm run build && node --test"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1",
+    "typescript": "5.9.3"
+  }
+}
