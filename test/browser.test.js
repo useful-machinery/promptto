@@ -13,10 +13,10 @@ test("pilot page in Chrome", async t => {
       switch (route.request().url()) {
         case "http://127.0.0.1/":
           // Capture the exact navigation request without invoking a desktop app in CI.
-          return route.fulfill({ contentType: "text/html", body: readFileSync("index.html", "utf8")
+          return route.fulfill({ contentType: "text/html", body: readFileSync("demo/index.html", "utf8")
             .replace("window.location.assign(", "window.launchRequests.push(") });
-        case "https://pilot.test/compare.html": return route.fulfill({ path: "compare.html" });
-        case "https://pilot.test/": return route.fulfill({ path: "index.html" });
+        case "https://pilot.test/compare.html": return route.fulfill({ path: "demo/compare.html" });
+        case "https://pilot.test/": return route.fulfill({ path: "demo/index.html" });
         case "http://127.0.0.1/dist/promptto.js":
         case "https://pilot.test/dist/promptto.js":
           if (mode !== "failed") return route.fulfill({ path: "dist/promptto.js" });
