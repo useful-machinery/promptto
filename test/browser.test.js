@@ -71,7 +71,7 @@ test("pilot page in Chrome", async t => {
     const button = (root, name) => root.getByRole("button", { name });
     const open = button(first, "Choose assistant");
     assert.equal(await page.locator("dialog").count(), 0);
-    assert.deepEqual(await first.getByRole("button").allTextContents(), ["Copy prompt", "▾"]);
+    assert.deepEqual(await first.getByRole("button").allTextContents(), ["Copy prompt", ""]);
     await open.press("Enter");
     await page.keyboard.press("Escape");
     assert.ok(await open.evaluate(el => el.matches(":focus")));
@@ -108,7 +108,7 @@ test("pilot page in Chrome", async t => {
     await button(second, "Copy prompt").waitFor();
     await button(first, "Change assistant").click();
     assert.deepEqual(await first.getByRole("button").allTextContents(),
-      ["Open in Cursor", "▾", "Open in Codex", "Copy prompt"]);
+      ["Open in Cursor", "", "Open in Codex", "Copy prompt"]);
     await button(first, "Copy prompt").click();
     assert.equal(await page.evaluate(() => localStorage.length), 0);
     assert.ok(await open.isVisible());
@@ -137,10 +137,38 @@ test("pilot page in Chrome", async t => {
     assert.deepEqual(await page.evaluate(() => window.writes), []);
   });
 
-  await t.test("the assistant menu fits a narrow screen", async () => {
+  await t.test("keyboard navigation wraps, jumps to edges and returns focus", async () => {
     const page = await load();
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page.locator("prompt-to").first().getByRole("button", { name: "Choose assistant" }).click();
+    const sample = page.locator("prompt-to").first();
+    const toggle = sample.getByRole("button", { name: "Choose assistant" });
+    const focused = () => page.evaluate(() => document.activeElement.textContent);
+    await toggle.press("ArrowUp");
+    assert.equal(await focused(), "Open in Cursor");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await focused(), "Open in Codex");
+    await page.keyboard.press("End");
+    assert.equal(await focused(), "Open in Cursor");
+    await page.keyboard.press("Home");
+    assert.equal(await focused(), "Open in Codex");
+    await page.keyboard.press("Escape");
+    assert.ok(await toggle.evaluate(el => el.matches(":focus")));
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.deepEqual(await page.evaluate(() => window.writes), []);
+  });
+
+  await t.test("menu flips above the button on a small screen without moving content", async () => {
+    const page = await load();
+    await page.setViewportSize({ width: 320, height: 380 });
+    const sample = page.locator("prompt-to").last();
+    const toggle = sample.locator(".pt-toggle");
+    await toggle.evaluate(el => el.scrollIntoView({ block: "end" }));
+    const before = await sample.boundingBox();
+    await toggle.click();
+    const panel = await sample.locator(".pt-panel").boundingBox();
+    const trigger = await toggle.boundingBox();
+    assert.ok(panel.x >= 0 && panel.x + panel.width <= 320);
+    assert.ok(panel.y >= 0 && panel.y + panel.height <= trigger.y);
+    assert.deepEqual(await sample.boundingBox(), before);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
 

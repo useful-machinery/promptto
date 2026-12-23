@@ -5,30 +5,45 @@
 <title>promptto · Assistant picker</title>
 <script type="module" src="./dist/promptto.js"></script>
 <style>
-  body { max-width: 40rem; margin: 5vh auto; padding: 0 1rem; font: 1.1rem/1.5 system-ui; color: #163937; background: #faf9f3 }
-  h1 { font: bold 3rem Georgia; margin: .1em 0 }
-  small { font: 600 .72rem system-ui; letter-spacing: .16em; color: #176356 }
-  h2 { font-size: 1rem; margin-top: 2.5rem }
-  prompt-to { display: block; background: white; border: 1px solid #cadad4; border-radius: .75rem; padding: 1rem; box-shadow: 0 4px 12px #16393706 }
-  prompt-to > textarea { display: block; box-sizing: border-box; width: 100%; font: inherit; color: inherit; border: none; padding: 0; resize: vertical }
-  a { color: #15695a; overflow-wrap: anywhere }
+  body {
+    max-width: 38rem; margin: clamp(1.5rem, 6vh, 5rem) auto; padding: 0 clamp(1rem, 5vw, 2rem);
+    font: 1.05rem/1.5 system-ui, sans-serif; color: #183a33;
+    background: radial-gradient(#d9dfd6 .8px, transparent 1px) 0 0 / 20px 20px #f6f7f1;
+  }
+  h1 { display: flex; align-items: center; gap: .32em; font: bold 2.25rem Georgia, serif; letter-spacing: -.05em; margin: 0 }
+  #hint { color: #49625c; font-size: .95rem; margin: 1rem 0 2rem }
+  h2 { font-size: .9rem; font-weight: 600; margin: 1.55rem 0 .55rem }
+  prompt-to {
+    --promptto-text: #183a33; --promptto-surface: white; --promptto-hover: #ecf5ef;
+    display: block; background: white; border: 1px solid #d2ded6; border-radius: 1rem;
+    padding: clamp(1rem, 4vw, 1.45rem); box-shadow: 0 6px 22px #173b300a, 0 2px 4px #173b3005;
+  }
+  prompt-to > textarea {
+    display: block; box-sizing: border-box; width: 100%; font: inherit; color: inherit;
+    border: none; padding: 0; resize: vertical; field-sizing: content;
+  }
+  a { display: inline-block; margin-top: .3rem; font-size: .9rem; color: #15695a; overflow-wrap: anywhere; text-underline-offset: .2em }
   header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem }
-  #reset { font: 500 .85rem system-ui; color: #176356; background: transparent; border: 1px solid #adc5bd; border-radius: .55rem; padding: .55em .85em; cursor: pointer }
+  #reset { font: 500 .85rem system-ui; color: #176356; background: #f6f7f1; border: 1px solid #adc5bd; border-radius: .6rem; padding: .6em .85em; cursor: pointer }
   #reset:hover { background: #e6eee9 }
-  #reset-status { font-size: .9rem }
-  #registry summary { cursor: pointer; font-weight: 600 }
-  #registry { padding-top: 1em; margin: 2rem 0; border-top: 1px solid #cadad4 }
-  #registry input { font: inherit; padding: .35em; max-width: 95%; margin: .4rem 0 }
+  #reset-status { font-size: .85rem; color: #176356 }
+  #reset-status:not(:empty) { display: block; margin-top: .5em }
+  #registry summary { cursor: pointer; font-size: .9rem; color: #48635c; font-weight: 600 }
+  #registry { padding-top: 1.15em; margin: 2rem 0; border-top: 1px solid #cadad4 }
+  #registry input { font: inherit; color: inherit; padding: .45em .65em; max-width: 100%; box-sizing: border-box; margin: .4rem 0; border: 1px solid #adc5bd; border-radius: .5rem }
+  @media (max-width: 390px) { h1 { font-size: 1.75rem } #reset { font-size: .8rem } }
   #registry output { display: block; font-weight: 600 }
 </style>
 <main>
   <header>
-    <small>COMPONENT PREVIEW</small>
+    <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#116151"/>
+      <path d="m8 10 7 7-7 7m10-14 7 7-7 7" stroke="#c4f4bf" stroke-width="3" fill="none"/>
+    </svg>promptto</h1>
     <span id="reset-tools" hidden>
-      <span id="reset-status" role="status"></span>
     </span>
   </header>
-  <h1>promptto</h1>
+  <span id="reset-status" role="status"></span>
   <p id="hint">Use ▾ to choose an assistant. This demo simulates app launches.</p>
   <h2>Plain text</h2>
   <prompt-to preview>Explain this project to me.</prompt-to>
@@ -105,7 +120,7 @@
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
     if (local && location.port === "8000") {
       document.querySelector("#hint").textContent =
-        "Choose an app once. Use ▾ to switch apps or copy the prompt.";
+        "Choose an app once. Use the arrow to switch apps or copy the prompt.";
       for (const sample of document.querySelectorAll("prompt-to")) {
         sample.removeAttribute("preview");
         sample.setAttribute("resolver", resolver);

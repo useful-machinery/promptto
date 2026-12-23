@@ -30,6 +30,23 @@ Without `resolver`, local embeds start with Copy and use the publisher’s own s
 
 Use one direct text node or one read-only textarea. Escape dynamic content for its HTML context. Keep the optional reference label identical to the full HTTPS URL. The component reads the current textarea value on click. Invalid markup stays in place with a validation message.
 
+## Appearance and keyboard controls
+
+The component inherits the surrounding font. Set CSS properties on the element or an ancestor to match your site.
+
+```css
+prompt-to {
+  --promptto-accent: #116151;
+  --promptto-on-accent: white;
+  --promptto-radius: .65em;
+  --promptto-surface: white;
+  --promptto-text: #183a33;
+  --promptto-hover: #ecf5ef;
+}
+```
+
+Tab to the arrow and press Enter, Space or ↓ to open the first action. ↑ opens the last one. Use ↑ and ↓ to cycle, Home and End to jump, and Escape to return to the arrow. The list opens above the button when space below is limited.
+
 ## Provider registry
 
 Expand **Publisher settings**. The [demo registry](http://127.0.0.1:8000/#registry) edits the second example’s `clients` attribute. Omit it for the bundled order, use `clients="cursor codex"` to reorder, or use `clients=""` for Copy only. Unknown IDs and later duplicates are ignored. The element’s `providers` getter returns the current list of candidate IDs and names. Listing a provider says nothing about whether its app is installed or verified.

@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { picker, requestProvider } from "./picker.js";
 import { previewLink } from "./providers.js";
 import { createPreference, formatDraft, listProviders, resolveHandoff, type Target, type ProviderId } from "./core.js";
@@ -30,11 +31,13 @@ const live = createPreference(() => localStorage);
 const preview = createPreference(() => localStorage, "promptto.preview.provider");
 const changes = new EventTarget();
 
-function button(label: string, action: () => void, className = "") {
+let panelId = 0;
+function button(label: string, action: () => void, className = "", symbol?: Parameters<typeof icon>[0]) {
   const el = document.createElement("button");
   el.type = "button";
   el.className = className;
-  el.textContent = label;
+  if (symbol) el.append(icon(symbol));
+  el.append(label);
   el.onclick = action;
   return el;
 }
@@ -42,7 +45,7 @@ function button(label: string, action: () => void, className = "") {
 class PromptTo extends HTMLElement {
   #controls = document.createElement("div");
   #main = button("Copy prompt", () => this.#write(), "pt-main");
-  #toggle = button("▾", () => this.#toggleChoices(), "pt-toggle");
+  #toggle = button("", () => this.#toggleChoices(), "pt-toggle", "down");
   #panel = document.createElement("div");
   #status = document.createElement("div");
   #version = 0;
@@ -58,11 +61,31 @@ class PromptTo extends HTMLElement {
     this.#status.setAttribute("role", "status");
     this.#toggle.setAttribute("aria-label", "Choose assistant");
     this.#panel.className = "pt-panel";
+    this.#panel.hidden = true;
+    this.#panel.id = "promptto-options-" + ++panelId;
+    this.#panel.setAttribute("role", "group");
+    this.#panel.setAttribute("aria-label", "Prompt actions");
+    this.#panel.popover = "manual";
+    this.#toggle.setAttribute("aria-controls", this.#panel.id);
     this.#controls.append(this.#main, this.#toggle, this.#panel, this.#status);
     this.#controls.onkeydown = e => {
       if (e.key === "Escape" && !this.#panel.hidden) {
         e.preventDefault();
         this.#close(true);
+        return;
+      }
+      const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
+      if (arrow && e.target === this.#toggle) {
+        e.preventDefault();
+        if (this.#panel.hidden) this.#toggleChoices(e.key === "ArrowUp");
+        else this.#focusEdge(e.key === "ArrowUp");
+      } else if (this.#panel.contains(e.target as Node) && (arrow || e.key === "Home" || e.key === "End")) {
+        e.preventDefault();
+        const items = Array.from(this.#panel.querySelectorAll("button"));
+        const index = items.indexOf(e.target as HTMLButtonElement);
+        const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 :
+          (index + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next]?.focus();
       }
     };
   }
@@ -71,7 +94,30 @@ class PromptTo extends HTMLElement {
     if (!e.composedPath().includes(this.#controls)) this.#close(false);
   };
 
+  #focusEdge(last: boolean) {
+    const items = this.#panel.querySelectorAll("button");
+    this.#panel.scrollTop = last ? this.#panel.scrollHeight : 0;
+    items[last ? items.length - 1 : 0]?.focus({ preventScroll: true });
+  }
+
+  #position = () => {
+    const panel = this.#panel;
+    const rect = this.#main.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    if (rect.bottom < 0 || rect.top > height) return this.#close(false);
+    const below = height - rect.bottom - 16;
+    const above = rect.top - 16;
+    const up = below < panel.scrollHeight + 2 && above > below;
+    panel.style.maxHeight = Math.max(0, up ? above : below) + "px";
+    panel.style.left = Math.max(8, Math.min(rect.left, width - panel.offsetWidth - 8)) + "px";
+    panel.style.top = (up ? rect.top - panel.offsetHeight - 6 : rect.bottom + 6) + "px";
+  };
+
   #close(focus: boolean) {
+    window.removeEventListener("resize", this.#position);
+    window.removeEventListener("scroll", this.#position, true);
+    if (this.#panel.isConnected && !this.#panel.hidden) this.#panel.hidePopover?.();
     document.removeEventListener("pointerdown", this.#outside, true);
     document.removeEventListener("focusin", this.#outside, true);
     this.#panel.hidden = true;
@@ -143,7 +189,8 @@ class PromptTo extends HTMLElement {
       const state = this.#read();
       const saved = state.saved;
       this.#main.hidden = false;
-      this.#main.textContent = saved ? "Open in " + saved.name : state.resolver ? "Open in app" : "Copy prompt";
+      this.#main.replaceChildren(icon(saved?.id ?? (state.resolver ? "open" : "copy")),
+        saved ? "Open in " + saved.name : state.resolver ? "Open in app" : "Copy prompt");
       this.#main.onclick = state.resolver ? () => this.#route() : saved ? () => this.#choose(saved.id) : () => this.#write();
       this.#main.classList.toggle("pt-split", !!state.choices.length);
       this.#toggle.hidden = !state.choices.length;
@@ -155,7 +202,7 @@ class PromptTo extends HTMLElement {
     }
   };
 
-  #toggleChoices() {
+  #toggleChoices(last = false) {
     if (this.#toggle.getAttribute("aria-expanded") === "true") {
       this.#close(true);
       return;
@@ -167,23 +214,28 @@ class PromptTo extends HTMLElement {
         this.#panel.append(button("Open in " + p.name, () => {
           if (state.resolver) this.#route(p.id);
           else this.#choose(p.id);
-        }));
+        }, "", p.id));
       }
     }
-    if (state.resolver) {
-      this.#panel.append(document.createElement("hr"), button("Copy prompt", () => this.#write()));
-    } else if (state.saved) {
+    if (state.resolver || state.saved) {
+      if (this.#panel.childElementCount) this.#panel.append(document.createElement("hr"));
       this.#panel.append(button("Copy prompt", () => {
-        this.#save(null);
-        this.#main.focus();
+        if (!state.resolver) {
+          this.#save(null);
+          this.#main.focus();
+        }
         this.#write();
-      }));
+      }, "", "copy"));
     }
     this.#panel.hidden = false;
+    this.#panel.showPopover?.();
+    this.#position();
+    window.addEventListener("resize", this.#position);
+    window.addEventListener("scroll", this.#position, true);
     this.#toggle.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", this.#outside, true);
     document.addEventListener("focusin", this.#outside, true);
-    this.#panel.querySelector("button")?.focus();
+    this.#focusEdge(last);
   }
 
   async #route(selected?: ProviderId) {
@@ -214,7 +266,8 @@ class PromptTo extends HTMLElement {
     }
     const choice = state.choices.find(p => p.id === id);
     if (!choice?.url) return;
-    this.#status.textContent += "Didn’t open? Try Open in " + choice.name + " again or copy.";
+    this.#status.textContent += "Opening " + choice.name + "…";
+    this.#clearFeedback();
     window.location.assign(choice.url);
   }
 
@@ -244,6 +297,13 @@ class PromptTo extends HTMLElement {
     }
   }
 
+  #clearFeedback() {
+    const version = this.#version;
+    window.setTimeout(() => {
+      if (version === this.#version) this.#status.textContent = "";
+    }, 3000);
+  }
+
   async #write() {
     if (this.#toggle.getAttribute("aria-expanded") === "true") this.#close(true);
     const version = ++this.#version;
@@ -257,7 +317,10 @@ class PromptTo extends HTMLElement {
     this.#status.textContent = "";
     try {
       await navigator.clipboard.writeText(text);
-      if (version === this.#version) this.#status.textContent = "Prompt copied.";
+      if (version === this.#version) {
+        this.#status.textContent = "Prompt copied.";
+        this.#clearFeedback();
+      }
     } catch {
       if (version === this.#version) {
         this.#status.textContent = "Select the draft above and copy manually.";
@@ -270,31 +333,52 @@ if (!customElements.get("prompt-to")) {
   const style = document.createElement("style");
   style.textContent = `
     .promptto-controls {
-      --pt-accent: var(--promptto-accent, #176356);
-      margin-top: .9em; font-size: .92em;
+      --pt-accent: var(--promptto-accent, #116151);
+      --pt-radius: var(--promptto-radius, .65em);
+      display: flex; align-items: stretch; flex-wrap: wrap; row-gap: .5em; margin-top: 1em;
+      font-size: .92em; line-height: 1.35;
     }
+    .promptto-controls [hidden] { display: none }
     .promptto-controls button {
-      font: inherit; font-weight: 550; cursor: pointer; padding: .52em .9em;
+      display: inline-flex; align-items: center; justify-content: center; gap: .55em;
+      font: inherit; font-weight: 600; cursor: pointer; padding: .65em 1em;
       background: var(--pt-accent); color: var(--promptto-on-accent, white);
-      border: 0; border-radius: .55em;
+      border: 0; border-radius: var(--pt-radius); box-sizing: border-box;
+      min-height: 2.75rem; margin: 0; overflow-wrap: anywhere;
     }
-    .promptto-controls button:hover { filter: brightness(1.15) }
-    .promptto-controls .pt-split { border-radius: .55em 0 0 .55em }
+    .promptto-controls svg {
+      width: 1.14em; height: 1.14em; flex: none; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .promptto-controls > button:hover { filter: brightness(1.12) }
+    .promptto-controls > button:active { filter: brightness(.92) }
+    .promptto-controls .pt-split { max-width: calc(100% - 2.75rem); border-start-end-radius: 0; border-end-end-radius: 0 }
     .promptto-controls .pt-toggle {
-      border-radius: 0 .55em .55em 0; border-left: 1px solid #ffffff55; padding-inline: .8em;
+      border-start-start-radius: 0; border-end-start-radius: 0;
+      border-inline-start: 1px solid #ffffff55; padding-inline: .4em; width: 2.75rem; flex: none;
     }
+    .promptto-controls .pt-toggle[aria-expanded=true] svg { transform: rotate(180deg) }
     .promptto-controls .pt-panel {
-      margin-top: .45em; padding: .4em; width: fit-content; max-width: 100%;
-      box-sizing: border-box; border: 1px solid #8885; border-radius: .65em;
+      position: fixed; inset: auto; z-index: 1000; margin: 0; padding: .35em;
+      width: 13em; max-width: calc(100vw - 1rem);
+      background: var(--promptto-surface, Canvas); color: var(--promptto-text, CanvasText);
+      font: inherit; overflow: auto; box-sizing: border-box; border: 1px solid #81938d55;
+      border-radius: calc(var(--pt-radius) + .18em);
+      box-shadow: 0 12px 32px #082f2721, 0 2px 6px #082f2712;
     }
-    .promptto-controls .pt-panel hr { border: 0; border-top: 1px solid #8885; margin: .25em }
+    .promptto-controls .pt-panel hr { border: 0; border-top: 1px solid #81938d44; margin: .25em .5em }
     .promptto-controls .pt-panel button {
-      background: transparent; color: inherit; text-align: left; padding: .45em .7em;
+      width: 100%; background: transparent; color: inherit; font-weight: 500; gap: .8em;
+      justify-content: flex-start; text-align: start; padding: .55em .75em;
     }
-    .promptto-controls .pt-panel button:hover { background: #8882 }
-    .promptto-controls [aria-expanded=true] + .pt-panel button { display: block; width: 100% }
-    .promptto-controls [role=status]:not(:empty) { margin-top: .6em; font-size: .93em }
-    .promptto-controls :focus-visible { outline: 2px solid var(--pt-accent); outline-offset: 2px }
+    .promptto-controls .pt-panel button:hover,
+    .promptto-controls .pt-panel button:focus-visible { background: var(--promptto-hover, #81938d22) }
+    .promptto-controls [role=status]:empty { position: absolute }
+    .promptto-controls [role=status]:not(:empty) {
+      align-self: center; padding-inline-start: .75em; font-size: .88em; overflow-wrap: anywhere;
+    }
+    .promptto-controls :focus-visible { outline: 2px solid var(--pt-accent); outline-offset: 2px; z-index: 1 }
+    .promptto-controls .pt-panel :focus-visible { outline-offset: -2px }
   `;
   document.head.append(style);
   customElements.define("prompt-to", PromptTo);

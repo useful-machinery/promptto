@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { createPreference } from "./preference.js";
 import { listProviders, type ProviderId } from "./providers.js";
 
@@ -5,24 +6,13 @@ const preference = createPreference(() => localStorage, "promptto.resolver.previ
 const heading = document.querySelector("h1")!;
 const apps = document.querySelector("#apps")!;
 const feedback = document.querySelector("[role=status]")!;
-const icons = {
-  codex: "M5 3h14q3 0 3 3v12q0 3-3 3H5q-3 0-3-3V6q0-3 3-3ZM6 8l4 4-4 4m6 0h6",
-  cursor: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M3 7l18 10"
-};
-
 function show(allowed: ProviderId[], reply?: (id: ProviderId) => void) {
   apps.replaceChildren();
   const saved = preference.read();
   for (const { id, name } of listProviders()) {
     if (!allowed.includes(id)) continue;
     const button = document.createElement("button");
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("viewBox", "0 0 24 24");
-    icon.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(icon.namespaceURI, "path");
-    path.setAttribute("d", icons[id]);
-    icon.append(path);
-    button.append(icon, reply ? "Open in " + name : name);
+    button.append(icon(id), reply ? "Open in " + name : name);
     button.setAttribute("aria-pressed", String(saved?.id === id));
     button.onclick = () => {
       const stored = preference.save(id);
