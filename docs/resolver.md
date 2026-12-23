@@ -4,9 +4,9 @@ The resolver remembers an app ID across participating sites. It is optional and 
 
 ## Try it
 
-Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick Codex or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps. Copy stays local and leaves both preferences intact.
+Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick ChatGPT, Claude or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps. Copy stays local and leaves both preferences intact.
 
-The local pilot uses unverified app links only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
+The local pilot enables native desktop links and [web deep links](component.md#try-the-demo) only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
 
 ## How it works
 

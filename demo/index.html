@@ -48,7 +48,7 @@
   <h2>Plain text</h2>
   <prompt-to preview>Explain this project to me.</prompt-to>
   <h2>With a reference</h2>
-  <prompt-to preview clients="codex cursor">
+  <prompt-to preview clients="chatgpt claude cursor devin-desktop v0 t3 scira perplexity grok aistudio devin">
     <textarea readonly aria-label="Prompt">Walk me through setting up this project.</textarea>
     <a data-context href="https://example.org/docs/setup">https://example.org/docs/setup</a>
   </prompt-to>
@@ -120,7 +120,7 @@
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
     if (local && location.port === "8000") {
       document.querySelector("#hint").textContent =
-        "Choose an app once. Use the arrow to switch apps or copy the prompt.";
+        "Choose an app with ▾. Web links include the prompt and may submit it immediately.";
       for (const sample of document.querySelectorAll("prompt-to")) {
         sample.removeAttribute("preview");
         sample.setAttribute("resolver", resolver);
@@ -129,13 +129,13 @@
       if (location.origin === "http://127.0.0.1:8000") enableReset();
     } else if (local) {
       document.querySelector("#hint").textContent =
-        "Use ▾ to choose an assistant. Codex uses a real app link. Cursor is simulated.";
+        "Use ▾ to choose an assistant. ChatGPT uses a real app link. Other apps are simulated.";
       for (const sample of document.querySelectorAll("prompt-to[preview]")) {
         sample.addEventListener("promptto-preview", event => {
           const { id, draft } = event.detail;
-          if (id !== "codex") return;
+          if (id !== "chatgpt") return;
           event.preventDefault();
-          window.location.assign("codex://new?prompt=" + encodeURIComponent(draft));
+          window.location.assign("codex://threads/new?prompt=" + encodeURIComponent(draft));
         });
       }
     }

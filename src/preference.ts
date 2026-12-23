@@ -13,8 +13,15 @@ export function createPreference(getStorage: () => Store, key = "promptto.provid
     read(clients?: string | null) {
       if (persistent) {
         try {
-          const id = getStorage().getItem(key);
-          memory = listProviders().find(p => p.id === id)?.id ?? null;
+          const store = getStorage();
+          const id = store.getItem(key);
+          if (id === "codex") {
+            // Keep the existing desktop handler, even when storage is read-only.
+            memory = "chatgpt";
+            store.setItem(key, memory);
+          } else {
+            memory = listProviders().find(p => p.id === id)?.id ?? null;
+          }
         } catch {
           persistent = false;
         }

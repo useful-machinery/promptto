@@ -17,6 +17,8 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
   context.setDefaultTimeout(4000);
   const visits = [];
   const messages = [];
+  const copied = [];
+  await context.exposeBinding("recordCopy", (_, text) => copied.push(text));
   await context.exposeBinding("recordRequest", (_, data) => messages.push(data));
   await context.addInitScript(() => {
     window.launches = [];
@@ -25,7 +27,7 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
       if (location.port === "8001") window.recordRequest(event.data);
     });
     Object.defineProperty(navigator, "clipboard", { value: {
-      async writeText(text) { window.copies.push(text); }
+      async writeText(text) { window.copies.push(text); await window.recordCopy(text); }
     } });
   });
   await context.route("**/*", route => {
@@ -55,7 +57,7 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
   await page.goto(first);
   await button(sample, "Open in app").waitFor();
   assert.equal(visits.length, 0);
-  const draft = "C++ &provider=codex #東京!";
+  const draft = "C++ &provider=chatgpt #東京!";
   await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
   const opened = context.waitForEvent("page");
   await button(other, "Open in app").click();
@@ -84,19 +86,19 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
   await button(sample, "Open in app").click();
   await waitForLaunch(1);
   assert.deepEqual(await launches(), ["cursor://anysphere.cursor-deeplink/prompt?text=Explain%20this%20project%20to%20me."]);
-  await menu("Open in Codex");
+  await menu("Open in ChatGPT");
   await waitForLaunch(2);
-  await button(other, "Open in Codex").click();
+  await button(other, "Open in ChatGPT").click();
   await waitForLaunch(3);
   assert.match((await launches())[2], /^codex:/);
   assert.deepEqual(visits, [undefined, undefined, undefined]);
-  assert.ok(messages.some(m => m.selected === "codex"));
+  assert.ok(messages.some(m => m.selected === "chatgpt"));
   for (const request of messages) {
     if (request === "promptto:close") continue;
     assert.deepEqual(Object.keys(request).sort(), ["allowed", "selected", "type"]);
     assert.equal(request.type, "promptto:pick");
-    assert.deepEqual(request.allowed, ["codex", "cursor"]);
-    assert.ok(request.selected === undefined || request.selected === "codex");
+    assert.deepEqual(request.allowed, "chatgpt claude cursor devin-desktop v0 t3 scira perplexity grok aistudio devin".split(" "));
+    assert.ok(request.selected === undefined || request.selected === "chatgpt");
   }
 
   // Another publisher keeps its own last choice until the local cache is cleared.
@@ -153,10 +155,55 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
   const fresh = context.waitForEvent("page");
   await button(sample, "Open in app").click();
   const freshPicker = await fresh;
-  await button(freshPicker, "Open in Codex").waitFor();
+  await button(freshPicker, "Open in ChatGPT").waitFor();
+  await button(freshPicker, "Open in Claude").waitFor();
+  assert.equal(await freshPicker.getByRole("button").count(), 11);
+  assert.equal(await freshPicker.locator("body").evaluate(el => getComputedStyle(el).display), "grid");
+  assert.ok(await freshPicker.locator("main").evaluate(el => el.offsetWidth <= 448));
   await button(freshPicker, "Open in Cursor").waitFor();
   assert.deepEqual(await launches(), []);
-  await freshPicker.close();
+  await button(freshPicker, "Open in ChatGPT").click();
+  await waitForLaunch(1);
+  await button(sample, "Open in ChatGPT").click();
+  await waitForLaunch(2);
+  await menu("Open in Claude");
+  await waitForLaunch(3);
+  await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
+  await button(other, "Open in Claude").click();
+  await waitForLaunch(4);
+  const gpt = "codex://threads/new?prompt=Explain%20this%20project%20to%20me.";
+  assert.deepEqual(await launches(), [gpt, gpt, "claude://new?surface=chat&q=Explain%20this%20project%20to%20me.",
+    "claude://new?surface=chat&q=" + encodeURIComponent(draft + "\n\nContext: https://example.org/docs/setup")]);
+
+  await sample.locator(".pt-toggle").click();
+  await button(sample, "Open in Devin Desktop").click();
+  await waitForLaunch(5);
+  assert.equal((await launches())[4], "devin://cascade?prompt=Explain%20this%20project%20to%20me.");
+
+  // Serve a local stand-in for the provider and return to the demo after each launch.
+  const links = [];
+  await page.route("https://v0.app/**", async route => {
+    links.push([route.request().url(), route.request().headers().referer]);
+    await route.fulfill({ contentType: "text/html", body: "<title>Intercepted</title>" });
+  });
+  async function openWeb(name, root, expected) {
+    const response = page.waitForURL("https://v0.app/**");
+    await button(root, name).click();
+    await response;
+    assert.deepEqual(links.at(-1), ["https://v0.app/?q=" + encodeURIComponent(expected), undefined]);
+    await page.goto(first);
+  }
+  await menu("More apps");
+  await openWeb("Open in v0", sample, "Explain this project to me.");
+  await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
+  await openWeb("Open in v0", other, draft + "\n\nContext: https://example.org/docs/setup");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await openWeb("Open in app", sample, "Explain this project to me.");
+  await button(sample, "Open in v0").waitFor();
+  assert.equal(links.length, 3);
+  assert.deepEqual(copied, ["Explain this project to me."]);
+  assert.deepEqual(await launches(), []);
 
   await page.addInitScript(() => {
     Object.defineProperty(window, "localStorage", { get() { throw Error("denied"); } });
@@ -170,5 +217,5 @@ test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t
   await waitForLaunch(1);
   await button(other, "Open in Cursor").click();
   await waitForLaunch(2);
-  assert.equal(visits.length, 9);
+  assert.equal(visits.length, 13);
 });

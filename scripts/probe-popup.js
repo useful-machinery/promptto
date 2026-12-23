@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 const resolver = "https://preferences.test";
 const publishers = ["https://one.test", "https://two.test"];
-const apps = ["codex", "cursor"];
+const apps = ["chatgpt", "cursor"];
 const publisher = `
 <meta name="referrer" content="no-referrer">
 <button id="open">Open in app</button>
@@ -24,7 +24,7 @@ function launch(id) {
   // Deliberately unregistered scheme. A navigation request is not a successful launch.
   location.assign("promptto-test-unregistered://" + id + "?prompt=synthetic");
 }
-document.querySelector("#direct").onclick = () => launch("codex");
+document.querySelector("#direct").onclick = () => launch("chatgpt");
 for (const id of ["open", "switch"]) {
   document.querySelector("#" + id).onclick = () => {
     explicit = id === "switch" ? "cursor" : null;
@@ -47,7 +47,7 @@ onmessage = e => {
 };
 </script>`;
 const picker = `
-<button hidden>Codex</button>
+<button hidden>ChatGPT</button>
 <script>
 if (opener) {
   const origins = ${JSON.stringify(publishers)};
@@ -61,7 +61,7 @@ if (opener) {
     if (id) return reply(id);
     const button = document.querySelector("button");
     button.hidden = false;
-    button.onclick = () => reply("codex");
+    button.onclick = () => reply("chatgpt");
   };
   // Only the constant readiness signal is public. All data messages use exact origins.
   opener.postMessage("ready", "*");
@@ -94,7 +94,7 @@ for (const engine of [chromium, firefox, webkit]) {
       return route.fulfill({contentType: "text/html", body: origin === resolver ? picker : publisher});
     });
     for (const [site, action, expected] of [
-      [0, "direct", "codex"], [0, "first", "codex"], [1, "return", "codex"],
+      [0, "direct", "chatgpt"], [0, "first", "chatgpt"], [1, "return", "chatgpt"],
       [1, "switch", "cursor"], [0, "return", "cursor"]
     ]) {
       await page.goto(publishers[site]);

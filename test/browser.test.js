@@ -36,20 +36,20 @@ test("pilot page in Chrome", async t => {
     return page;
   }
 
-  await t.test("local Codex launch uses the current draft once per click", async () => {
+  await t.test("local ChatGPT launch uses the current draft once per click", async () => {
     const page = await load("local");
     const sample = page.locator("prompt-to").last();
     const text = "C++ & 50% #1\n東京 🚀 &send=1";
     await sample.locator("textarea").evaluate((node, value) => node.value = value, text);
     await sample.getByRole("button", { name: "Choose assistant" }).click();
     assert.deepEqual(await page.evaluate(() => window.launchRequests), []);
-    await sample.getByRole("button", { name: "Open in Codex" }).click();
-    await page.locator("prompt-to").first().getByRole("button", { name: "Open in Codex" }).click();
+    await sample.getByRole("button", { name: "Open in ChatGPT" }).click();
+    await page.locator("prompt-to").first().getByRole("button", { name: "Open in ChatGPT" }).click();
     await sample.getByRole("button", { name: "Change assistant" }).click();
     await sample.getByRole("button", { name: "Open in Cursor" }).click();
     assert.deepEqual(await page.evaluate(() => window.launchRequests), [
-      "codex://new?prompt=" + encodeURIComponent(text + "\n\nContext: https://example.org/docs/setup"),
-      "codex://new?prompt=Explain%20this%20project%20to%20me."
+      "codex://threads/new?prompt=" + encodeURIComponent(text + "\n\nContext: https://example.org/docs/setup"),
+      "codex://threads/new?prompt=Explain%20this%20project%20to%20me."
     ]);
     assert.deepEqual(await page.evaluate(() => window.writes), []);
   });
@@ -88,11 +88,11 @@ test("pilot page in Chrome", async t => {
     assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["cursor"]);
     await button(second, "Open in Cursor").waitFor();
     await button(second, "Change assistant").click();
-    await button(second, "Open in Codex").click();
+    await button(second, "Open in ChatGPT").click();
     assert.equal(await second.locator(".pt-panel").isVisible(), false);
-    assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["codex"]);
-    await button(first, "Open in Codex").click();
-    assert.match(await first.getByRole("status").innerText(), /Codex selected/);
+    assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["chatgpt"]);
+    await button(first, "Open in ChatGPT").click();
+    assert.match(await first.getByRole("status").innerText(), /ChatGPT selected/);
     assert.equal(await first.locator(".pt-panel").isVisible(), false);
     assert.deepEqual(await page.evaluate(() => window.writes), []);
     await page.reload();
@@ -104,11 +104,11 @@ test("pilot page in Chrome", async t => {
     await open.click();
     await button(first, "Cursor").click();
     await button(second, "Open in Cursor").waitFor();
-    await second.evaluate(el => el.setAttribute("clients", "codex"));
+    await second.evaluate(el => el.setAttribute("clients", "chatgpt"));
     await button(second, "Copy prompt").waitFor();
     await button(first, "Change assistant").click();
     assert.deepEqual(await first.getByRole("button").allTextContents(),
-      ["Open in Cursor", "", "Open in Codex", "Copy prompt"]);
+      ["Open in Cursor", "", "Open in ChatGPT", "Open in Claude", "Open in Devin Desktop", "More apps", "Copy prompt"]);
     await button(first, "Copy prompt").click();
     assert.equal(await page.evaluate(() => localStorage.length), 0);
     assert.ok(await open.isVisible());
@@ -124,7 +124,7 @@ test("pilot page in Chrome", async t => {
     const el = page.locator("prompt-to").last();
     await el.getByRole("button", { name: "Choose assistant" }).click();
     await el.locator(":scope > textarea").evaluate(node => node.value = "Fresh draft");
-    await el.getByRole("button", { name: "Codex" }).click();
+    await el.getByRole("button", { name: "ChatGPT" }).click();
     assert.equal(await el.locator("textarea").count(), 1);
     assert.equal(await el.locator("textarea").inputValue(), "Fresh draft");
     await el.getByRole("button", { name: "Change assistant" }).click();
@@ -143,16 +143,64 @@ test("pilot page in Chrome", async t => {
     const toggle = sample.getByRole("button", { name: "Choose assistant" });
     const focused = () => page.evaluate(() => document.activeElement.textContent);
     await toggle.press("ArrowUp");
-    assert.equal(await focused(), "Open in Cursor");
+    assert.equal(await focused(), "More apps");
     await page.keyboard.press("ArrowDown");
-    assert.equal(await focused(), "Open in Codex");
+    assert.equal(await focused(), "Open in ChatGPT");
     await page.keyboard.press("End");
-    assert.equal(await focused(), "Open in Cursor");
+    assert.equal(await focused(), "More apps");
     await page.keyboard.press("Home");
-    assert.equal(await focused(), "Open in Codex");
+    assert.equal(await focused(), "Open in ChatGPT");
     await page.keyboard.press("Escape");
     assert.ok(await toggle.evaluate(el => el.matches(":focus")));
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.deepEqual(await page.evaluate(() => window.writes), []);
+  });
+
+  await t.test("more apps keeps four visible targets and promotes an overflow choice", async () => {
+    const page = await load();
+    await page.setViewportSize({ width: 375, height: 650 });
+    const sample = page.locator("prompt-to").first();
+    const toggle = sample.locator(".pt-toggle");
+    const panel = sample.locator(".pt-panel");
+    const labels = () => panel.getByRole("button").allTextContents();
+    const compact = async () => assert.ok((await panel.boundingBox()).width < 280);
+    const focused = () => page.evaluate(() => document.activeElement.textContent);
+    await sample.evaluate(el => el.setAttribute("clients", "chatgpt claude devin-desktop cursor"));
+    await toggle.click();
+    assert.deepEqual(await labels(), ["Open in ChatGPT", "Open in Claude", "Open in Devin Desktop", "Open in Cursor"]);
+    await compact();
+    await page.keyboard.press("Escape");
+
+    await sample.evaluate(el => el.setAttribute("clients", "chatgpt claude devin-desktop v0 cursor"));
+    await toggle.click();
+    assert.deepEqual(await labels(), ["Open in ChatGPT", "Open in Claude", "Open in Devin Desktop",
+      "Open in v0", "More apps"]);
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowRight");
+    assert.deepEqual(await labels(), ["Back", "Open in Cursor"]);
+    assert.equal(await focused(), "Open in Cursor");
+    await page.keyboard.press("Escape");
+    assert.equal(await focused(), "More apps");
+    await panel.getByText("More apps").click();
+    await panel.getByText("Back").click();
+    assert.equal(await focused(), "More apps");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    assert.equal(await panel.isVisible(), false);
+    assert.equal(await sample.locator(".pt-main").textContent(), "Open in Cursor");
+    assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["cursor"]);
+
+    await sample.evaluate(el => el.setAttribute("clients", "chatgpt claude devin-desktop v0 t3 cursor"));
+    await toggle.click();
+    assert.deepEqual(await labels(), ["Open in ChatGPT", "Open in Claude", "Open in Devin Desktop",
+      "More apps", "Copy prompt"]);
+    await panel.getByText("More apps").click();
+    assert.deepEqual(await labels(), ["Back", "Open in v0", "Open in T3 Chat", "Copy prompt"]);
+    await compact();
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await focused(), "More apps");
+    await page.keyboard.press("Escape");
+    assert.ok(await toggle.evaluate(el => el.matches(":focus")));
     assert.deepEqual(await page.evaluate(() => window.writes), []);
   });
 
@@ -180,9 +228,9 @@ test("pilot page in Chrome", async t => {
   assert.deepEqual(await page.evaluate(() => window.writes), []);
   const input = page.locator("#clients");
   const output = page.locator("#registry output");
-  assert.equal(await output.innerText(), "Codex → Cursor");
-  await input.fill("cursor codex cursor unknown");
-  assert.equal(await output.innerText(), "Cursor → Codex");
+  assert.equal(await output.innerText(), "ChatGPT → Claude → Cursor → Devin Desktop → v0 → T3 Chat → Scira → Perplexity → Grok → Google AI Studio → Devin Cloud");
+  await input.fill("cursor chatgpt cursor unknown");
+  assert.equal(await output.innerText(), "Cursor → ChatGPT");
   await input.fill("");
   assert.equal(await output.innerText(), "Copy only");
   assert.equal(await page.locator("a[data-context]").count(), 1);

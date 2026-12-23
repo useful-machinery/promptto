@@ -31,6 +31,7 @@ const live = createPreference(() => localStorage);
 const preview = createPreference(() => localStorage, "promptto.preview.provider");
 const changes = new EventTarget();
 
+const visibleAppLimit = 4;
 let panelId = 0;
 function button(label: string, action: () => void, className = "", symbol?: Parameters<typeof icon>[0]) {
   const el = document.createElement("button");
@@ -48,6 +49,7 @@ class PromptTo extends HTMLElement {
   #toggle = button("", () => this.#toggleChoices(), "pt-toggle", "down");
   #panel = document.createElement("div");
   #status = document.createElement("div");
+  #back?: () => void;
   #version = 0;
   #pending?: AbortController;
   #targets: Partial<Record<ProviderId, Target>> = {};
@@ -69,6 +71,16 @@ class PromptTo extends HTMLElement {
     this.#toggle.setAttribute("aria-controls", this.#panel.id);
     this.#controls.append(this.#main, this.#toggle, this.#panel, this.#status);
     this.#controls.onkeydown = e => {
+      if (this.#back && (e.key === "Escape" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        this.#back();
+        return;
+      }
+      if (e.key === "ArrowRight" && e.target === this.#panel.querySelector(".pt-more")) {
+        e.preventDefault();
+        (e.target as HTMLButtonElement).click();
+        return;
+      }
       if (e.key === "Escape" && !this.#panel.hidden) {
         e.preventDefault();
         this.#close(true);
@@ -115,6 +127,7 @@ class PromptTo extends HTMLElement {
   };
 
   #close(focus: boolean) {
+    this.#back = undefined;
     window.removeEventListener("resize", this.#position);
     window.removeEventListener("scroll", this.#position, true);
     if (this.#panel.isConnected && !this.#panel.hidden) this.#panel.hidePopover?.();
@@ -209,24 +222,41 @@ class PromptTo extends HTMLElement {
     }
     const state = this.#refresh();
     if (!state?.choices.length) return;
-    for (const p of state.choices) {
-      if (p.id !== state.saved?.id) {
+    // The named main action already occupies one of the four visible app slots.
+    const alternatives = state.choices.filter(p => p.id !== state.saved?.id);
+    const limit = visibleAppLimit - Number(!!state.saved);
+    const render = (overflow: boolean) => {
+      this.#panel.replaceChildren();
+      this.#panel.setAttribute("aria-label", overflow ? "More apps" : "Prompt actions");
+      this.#back = overflow ? () => render(false) : undefined;
+      if (this.#back) this.#panel.append(button("Back", this.#back, "pt-back", "down"));
+      const items = overflow ? alternatives.slice(limit) : alternatives.slice(0, limit);
+      for (const p of items) {
         this.#panel.append(button("Open in " + p.name, () => {
           if (state.resolver) this.#route(p.id);
           else this.#choose(p.id);
         }, "", p.id));
       }
-    }
-    if (state.resolver || state.saved) {
-      if (this.#panel.childElementCount) this.#panel.append(document.createElement("hr"));
-      this.#panel.append(button("Copy prompt", () => {
-        if (!state.resolver) {
-          this.#save(null);
-          this.#main.focus();
-        }
-        this.#write();
-      }, "", "copy"));
-    }
+      if (!overflow && alternatives.length > limit) {
+        this.#panel.append(button("More apps", () => render(true), "pt-more", "down"));
+      }
+      if (state.resolver || state.saved) {
+        if (this.#panel.childElementCount) this.#panel.append(document.createElement("hr"));
+        this.#panel.append(button("Copy prompt", () => {
+          if (!state.resolver) {
+            this.#save(null);
+            this.#main.focus();
+          }
+          this.#write();
+        }, "", "copy"));
+      }
+      if (!this.#panel.hidden) {
+        this.#position();
+        this.#panel.scrollTop = 0;
+        this.#panel.querySelector<HTMLButtonElement>(overflow ? ".pt-back + button" : ".pt-more")?.focus();
+      }
+    };
+    render(false);
     this.#panel.hidden = false;
     this.#panel.showPopover?.();
     this.#position();
@@ -266,9 +296,20 @@ class PromptTo extends HTMLElement {
     }
     const choice = state.choices.find(p => p.id === id);
     if (!choice?.url) return;
-    this.#status.textContent += "Opening " + choice.name + "…";
+    this.#launch(choice.url, choice.name);
+  }
+
+  #launch(url: string, name: string) {
+    this.#status.textContent += "Opening " + name + "…";
     this.#clearFeedback();
-    window.location.assign(choice.url);
+    if (url.startsWith("https://")) {
+      const link = document.createElement("a");
+      link.rel = "noreferrer";
+      link.href = url;
+      link.click();
+    } else {
+      window.location.assign(url);
+    }
   }
 
   #save(id: ProviderId | null) {
@@ -292,8 +333,7 @@ class PromptTo extends HTMLElement {
         ? " " + choice.name + " selected. Demo only."
         : " Didn’t open? Copy prompt.";
     } else if (choice.url) {
-      this.#status.textContent += " Didn’t open? Copy prompt.";
-      window.location.assign(choice.url);
+      this.#launch(choice.url, choice.name);
     }
   }
 
@@ -302,6 +342,15 @@ class PromptTo extends HTMLElement {
     window.setTimeout(() => {
       if (version === this.#version) this.#status.textContent = "";
     }, 3000);
+  }
+
+  async #copyDraft(draft: string) {
+    try {
+      await navigator.clipboard.writeText(draft);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async #write() {
@@ -315,16 +364,13 @@ class PromptTo extends HTMLElement {
       return;
     }
     this.#status.textContent = "";
-    try {
-      await navigator.clipboard.writeText(text);
-      if (version === this.#version) {
-        this.#status.textContent = "Prompt copied.";
-        this.#clearFeedback();
-      }
-    } catch {
-      if (version === this.#version) {
-        this.#status.textContent = "Select the draft above and copy manually.";
-      }
+    const success = await this.#copyDraft(text);
+    if (version !== this.#version) return;
+    if (success) {
+      this.#status.textContent = "Prompt copied.";
+      this.#clearFeedback();
+    } else {
+      this.#status.textContent = "Select the draft above and copy manually.";
     }
   }
 }
@@ -360,7 +406,7 @@ if (!customElements.get("prompt-to")) {
     .promptto-controls .pt-toggle[aria-expanded=true] svg { transform: rotate(180deg) }
     .promptto-controls .pt-panel {
       position: fixed; inset: auto; z-index: 1000; margin: 0; padding: .35em;
-      width: 13em; max-width: calc(100vw - 1rem);
+      width: max-content; min-width: min(13em, 100vw - 1rem); max-width: calc(100vw - 1rem);
       background: var(--promptto-surface, Canvas); color: var(--promptto-text, CanvasText);
       font: inherit; overflow: auto; box-sizing: border-box; border: 1px solid #81938d55;
       border-radius: calc(var(--pt-radius) + .18em);
@@ -368,9 +414,11 @@ if (!customElements.get("prompt-to")) {
     }
     .promptto-controls .pt-panel hr { border: 0; border-top: 1px solid #81938d44; margin: .25em .5em }
     .promptto-controls .pt-panel button {
-      width: 100%; background: transparent; color: inherit; font-weight: 500; gap: .8em;
+      display: flex; width: 100%; background: transparent; color: inherit; font-weight: 500; gap: .8em;
       justify-content: flex-start; text-align: start; padding: .55em .75em;
     }
+    .promptto-controls .pt-back svg { transform: rotate(90deg) }
+    .promptto-controls .pt-more svg { transform: rotate(-90deg); order: 1; margin-inline-start: auto }
     .promptto-controls .pt-panel button:hover,
     .promptto-controls .pt-panel button:focus-visible { background: var(--promptto-hover, #81938d22) }
     .promptto-controls [role=status]:empty { position: absolute }
