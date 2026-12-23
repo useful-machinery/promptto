@@ -4,7 +4,9 @@ This guide describes the current prototype. See the [project overview](../README
 
 ## Try the demo
 
-Run `npm run dev` and open [the pilot page](http://127.0.0.1:8000/). **Open in app** visits the [resolver](resolver.md). Choose an app there on first use. Subsequent visits from the demo try your last choice. Use ▾ to choose a different app in one step or **Copy prompt** to copy locally without changing your preference. Escape closes the list.
+Run `npm run dev` and open [the pilot page](http://127.0.0.1:8000/). **Open in app** opens the [preference picker](resolver.md). Choose an app there on first use. Once the site remembers your choice, the button reads **Open in Codex** or **Open in Cursor**. Clicking it skips the picker, even after a reload. Use ▾ to choose a different app in one step or **Copy prompt** to copy locally without changing your preference. Escape closes the list.
+
+Click **Reset preferences** at the top of the demo to clear the demo cache and shared picker choice together. The next click on **Open in app** shows the picker again. Other sites keep their own caches.
 
 Codex and Cursor use real, unverified app links in this local pilot. Use synthetic prompts. The second draft should end with a blank line and `Context: https://example.org/docs/setup`.
 
@@ -22,7 +24,7 @@ Run `npm run build` and vendor `dist/promptto.js` at the path below. The build c
 </prompt-to>
 ```
 
-The `resolver` attribute opts into a separate site. Supply an absolute HTTPS URL without credentials, query or fragment. HTTP is allowed on loopback for development. Only use a host you trust with the draft. The resolver manages preferences and the publisher button always says **Open in app** for eligible drafts.
+The `resolver` attribute opts into a separate site. Supply an absolute HTTPS URL without credentials, query or fragment. HTTP is allowed on loopback for development. The picker must have a different origin. The component shares eligible provider IDs and any explicit selection. It keeps prompt text, context and launch URLs on the publisher page. A cached choice only applies to that resolver URL and must still be eligible. Other sites may remember different choices until you switch there.
 
 Without `resolver`, local embeds start with Copy and use the publisher’s own storage. In that mode selecting Copy from the dropdown resets the local choice. The optional `preview` attribute enables simulated providers for testing standalone embeds.
 

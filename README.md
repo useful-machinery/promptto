@@ -14,7 +14,7 @@ The [URI scheme specification](docs/protocol.md) defines the syntax and handler 
 
 ## Implementation
 
-The [Web Component](docs/component.md) and demo currently support copying and testing provider-specific links. The [roadmap](docs/roadmap.md) tracks implementation work separately from the scheme proposal.
+The [Web Component](docs/component.md) asks an optional picker for an app ID and caches that choice locally. On later clicks the component opens the named app directly. The publisher keeps the draft until handoff. The [roadmap](docs/roadmap.md) tracks implementation work separately from the scheme proposal.
 
 ## Development
 
@@ -26,7 +26,7 @@ npm ci
 npm run dev
 ```
 
-The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [local resolver example](http://127.0.0.1:8001/#prompt=Explain%20this%20project). This [optional browser fallback](docs/resolver.md) builds a standalone page at `dist/site/index.html`. Run `npm run build` again after edits and refresh.
+The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [preference picker](http://127.0.0.1:8001/). This [optional browser fallback](docs/resolver.md) builds a standalone page at `dist/site/index.html`. Run `npm run build` again after edits and refresh.
 
 The component development server serves only `demo/` and the in-memory bundle. It rebuilds the component on request. Refresh the page after editing.
 

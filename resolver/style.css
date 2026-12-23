@@ -13,29 +13,19 @@ section {
   padding: clamp(1.15rem, 6vw, 2rem); box-shadow: 0 12px 40px #173b3010, 0 2px 5px #173b3006;
 }
 h1 { font-size: 1.45rem; letter-spacing: -.04em; margin: 0 }
-pre {
-  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30svh; overflow: auto;
-  background: #f3f6f2; padding: 1rem; border-radius: .75rem; margin: 1rem 0 1.5rem;
-  font: .92rem/1.55 ui-monospace, monospace;
-}
 button {
   width: 100%; margin-top: .65rem; background: white; color: inherit; cursor: pointer;
   padding: .85rem 1rem; border: 1px solid #d5dfda; border-radius: .75rem;
   font: 600 .97rem system-ui;
 }
 button:hover { background: #f1f7f4; border-color: #7cae9e }
-button.primary { background: #116151; border-color: #116151; color: white }
-button.primary:hover { background: #09483b }
-button::after { content: '↗'; margin-left: auto; font-size: 1.15rem }
-#copy::after { content: none }
-#copy { justify-content: center; color: #45625b; border-color: transparent }
+button[aria-pressed=true] { background: #116151; border-color: #116151; color: white }
+button[aria-pressed=true]:hover { background: #09483b }
+button[aria-pressed=true]::after { content: '✓'; margin-left: auto }
 button svg, footer svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.7 }
 footer { font-size: .8rem; margin-top: 1.25rem; gap: .4rem }
 footer svg { width: 1rem; flex-shrink: 0 }
 p, footer { color: #526961 }
 p { font-size: .9rem; margin: .8rem 0 0 }
-p:empty { display: none }
-[role=status] { text-align: center; font-size: .82rem }
-a { display: inline-block; margin-top: 1.25rem; color: #116151; font-weight: 600 }
-[hidden] { display: none }
+[role=status] { text-align: center; font-size: .82rem; overflow-wrap: anywhere }
 :focus-visible { outline: 3px solid #cb7b31; outline-offset: 3px }

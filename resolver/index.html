@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src SCRIPT_HASH; style-src STYLE_HASH; base-uri 'none'; form-action 'none'">
-<title>promptto · Open a prompt</title>
+<title>promptto · Choose an app</title>
 <style>/* style */</style>
 <main>
   <header>
@@ -14,23 +14,14 @@
     </svg>promptto
   </header>
   <section>
-    <h1>Open a prompt</h1>
-    <noscript>Enable JavaScript to read the prompt in this link.</noscript>
-    <p id="message"></p>
-    <a id="example" hidden href="#prompt=Explain%20this%20project">Try an example →</a>
-    <div id="content" hidden>
-      <pre dir="auto" tabindex="0" aria-label="Prompt"></pre>
-      <div id="apps"></div>
-      <button id="copy">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg>
-        Copy prompt
-      </button>
-      <p role="status"></p>
-    </div>
+    <h1>Preferred app</h1>
+    <noscript>Enable JavaScript to choose an app.</noscript>
+    <div id="apps"></div>
+    <p role="status">This browser remembers your choice.</p>
   </section>
   <footer>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-    This page processes prompts in your browser.
+    Your prompt stays on the original page.
   </footer>
 </main>
 <script>/* script */</script>

@@ -12,13 +12,22 @@
   prompt-to { display: block; background: white; border: 1px solid #cadad4; border-radius: .75rem; padding: 1rem; box-shadow: 0 4px 12px #16393706 }
   prompt-to > textarea { display: block; box-sizing: border-box; width: 100%; font: inherit; color: inherit; border: none; padding: 0; resize: vertical }
   a { color: #15695a; overflow-wrap: anywhere }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem }
+  #reset { font: 500 .85rem system-ui; color: #176356; background: transparent; border: 1px solid #adc5bd; border-radius: .55rem; padding: .55em .85em; cursor: pointer }
+  #reset:hover { background: #e6eee9 }
+  #reset-status { font-size: .9rem }
   #registry summary { cursor: pointer; font-weight: 600 }
   #registry { padding-top: 1em; margin: 2rem 0; border-top: 1px solid #cadad4 }
   #registry input { font: inherit; padding: .35em; max-width: 95%; margin: .4rem 0 }
   #registry output { display: block; font-weight: 600 }
 </style>
 <main>
-  <small>COMPONENT PREVIEW</small>
+  <header>
+    <small>COMPONENT PREVIEW</small>
+    <span id="reset-tools" hidden>
+      <span id="reset-status" role="status"></span>
+    </span>
+  </header>
   <h1>promptto</h1>
   <p id="hint">Use ▾ to choose an assistant. This demo simulates app launches.</p>
   <h2>Plain text</h2>
@@ -43,6 +52,50 @@
   const example = document.querySelector("prompt-to[clients]");
   const panel = document.querySelector("#registry");
   const field = panel.querySelector("input");
+  const resolver = "http://127.0.0.1:8001/";
+  function enableReset() {
+    const button = document.createElement("button");
+    button.id = "reset";
+    button.type = "button";
+    button.textContent = "Reset preferences";
+    const status = document.querySelector("#reset-status");
+    const tools = document.querySelector("#reset-tools");
+    tools.append(button);
+    tools.hidden = false;
+    button.onclick = () => {
+      button.disabled = true;
+      status.textContent = "Resetting…";
+      const frame = document.createElement("iframe");
+      frame.hidden = true;
+      frame.referrerPolicy = "no-referrer";
+      frame.src = resolver;
+      const origin = new URL(resolver).origin;
+      const timeout = setTimeout(() => finish(false), 5000);
+      function finish(ok) {
+        clearTimeout(timeout);
+        window.removeEventListener("message", receive);
+        frame.remove();
+        button.disabled = false;
+        status.textContent = ok ? "Preferences reset." : "Couldn’t reset both preferences. Try again.";
+      }
+      function receive(event) {
+        if (event.source !== frame.contentWindow || event.origin !== origin) return;
+        if (event.data === "promptto:reset-failed") return finish(false);
+        if (event.data !== "promptto:reset-done") return;
+        try {
+          localStorage.removeItem("promptto.cache:" + resolver);
+          // Refresh the controls in this tab without changing the publisher settings.
+          for (const sample of document.querySelectorAll("prompt-to")) {
+            sample.setAttribute("resolver", resolver);
+          }
+          finish(true);
+        } catch { finish(false); }
+      }
+      window.addEventListener("message", receive);
+      frame.onload = () => frame.contentWindow.postMessage("promptto:reset", origin);
+      document.body.append(frame);
+    };
+  }
   function render() {
     example.setAttribute("clients", field.value);
     panel.querySelector("output").value =
@@ -52,11 +105,13 @@
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
     if (local && location.port === "8000") {
       document.querySelector("#hint").textContent =
-        "Open in app uses your last choice. Use ▾ to switch apps or copy the prompt.";
+        "Choose an app once. Use ▾ to switch apps or copy the prompt.";
       for (const sample of document.querySelectorAll("prompt-to")) {
         sample.removeAttribute("preview");
-        sample.setAttribute("resolver", "http://127.0.0.1:8001/");
+        sample.setAttribute("resolver", resolver);
       }
+      // The two demo ports share a site, so the frame uses the picker’s normal storage.
+      if (location.origin === "http://127.0.0.1:8000") enableReset();
     } else if (local) {
       document.querySelector("#hint").textContent =
         "Use ▾ to choose an assistant. Codex uses a real app link. Cursor is simulated.";

@@ -1,4 +1,5 @@
-import { canPreview } from "./providers.js";
+import { picker, requestProvider } from "./picker.js";
+import { previewLink } from "./providers.js";
 import { createPreference, formatDraft, listProviders, resolveHandoff, type Target, type ProviderId } from "./core.js";
 
 function readDraft(host: HTMLElement, controls: HTMLElement) {
@@ -25,20 +26,6 @@ function readDraft(host: HTMLElement, controls: HTMLElement) {
   return { text, context, draft: formatDraft(text, context) };
 }
 
-function resolverUrl(value: string, source: ReturnType<typeof readDraft>) {
-  const url = new URL(value);
-  const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
-  if (!(url.protocol === "https:" || (local && url.protocol === "http:")) ||
-      url.username || url.password || url.search || url.hash) {
-    throw new Error("Use a resolver HTTPS URL without credentials, query or fragment.");
-  }
-  const encode = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g,
-    c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
-  url.hash = "prompt=" + encode(source.text.replace(/\r\n?/g, "\n")) +
-    (source.context ? "&context=" + encode(source.context) : "");
-  return url.href;
-}
-
 const live = createPreference(() => localStorage);
 const preview = createPreference(() => localStorage, "promptto.preview.provider");
 const changes = new EventTarget();
@@ -59,6 +46,7 @@ class PromptTo extends HTMLElement {
   #panel = document.createElement("div");
   #status = document.createElement("div");
   #version = 0;
+  #pending?: AbortController;
   #targets: Partial<Record<ProviderId, Target>> = {};
   #observer = new MutationObserver(records => {
     if (records.some(record => !this.#controls.contains(record.target))) this.#refresh();
@@ -108,6 +96,7 @@ class PromptTo extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.#pending?.abort();
     this.#version++;
     this.#close(false);
     document.removeEventListener("DOMContentLoaded", this.#mount);
@@ -131,23 +120,21 @@ class PromptTo extends HTMLElement {
     const source = readDraft(this, this.#controls);
     const clients = this.getAttribute("clients");
     const endpoint = this.getAttribute("resolver");
-    if (endpoint !== null) {
-      const choices = canPreview(source.draft) ? this.providers.map(p => ({ ...p, url: undefined })) : [];
-      let resolver = choices.length ? resolverUrl(endpoint, source) : undefined;
-      if (resolver && clients !== null) resolver += "&clients=" + choices.map(p => p.id).join(",");
-      return { draft: source.draft, choices, resolver, saved: undefined };
-    }
+    const resolver = endpoint === null ? undefined : picker(endpoint);
+    const simulate = !resolver && this.#preview;
     const choices = this.providers.map(p => ({
       ...p,
-      url: this.#preview ? undefined : resolveHandoff({
+      url: resolver?.pilot ? previewLink(p.id, source.draft) : simulate ? undefined : resolveHandoff({
         id: p.id, target: this.#targets[p.id], clients, text: source.text, context: source.context
       })
-    })).filter(p => this.#preview || p.url);
-    const saved = choices.length ? this.#preference.read(clients) : undefined;
-    return { draft: source.draft, choices, resolver: undefined, saved: choices.find(p => p.id === saved?.id) };
+    })).filter(p => simulate || p.url);
+    const saved = choices.length ? (resolver?.cache ?? this.#preference).read(clients) : undefined;
+    return { draft: source.draft, choices, resolver: choices.length ? resolver : undefined,
+      saved: choices.find(p => p.id === saved?.id) };
   }
 
   #refresh = () => {
+    this.#pending?.abort();
     this.#version++;
     if (this.#controls.parentNode !== this) this.append(this.#controls);
     this.#close(false);
@@ -156,7 +143,7 @@ class PromptTo extends HTMLElement {
       const state = this.#read();
       const saved = state.saved;
       this.#main.hidden = false;
-      this.#main.textContent = state.resolver ? "Open in app" : saved ? "Open in " + saved.name : "Copy prompt";
+      this.#main.textContent = saved ? "Open in " + saved.name : state.resolver ? "Open in app" : "Copy prompt";
       this.#main.onclick = state.resolver ? () => this.#route() : saved ? () => this.#choose(saved.id) : () => this.#write();
       this.#main.classList.toggle("pt-split", !!state.choices.length);
       this.#toggle.hidden = !state.choices.length;
@@ -199,11 +186,36 @@ class PromptTo extends HTMLElement {
     this.#panel.querySelector("button")?.focus();
   }
 
-  #route(id?: ProviderId) {
+  async #route(selected?: ProviderId) {
     const state = this.#refresh();
-    if (!state?.resolver || (id && !state.choices.some(p => p.id === id))) return;
+    if (!state?.resolver || (selected && !state.choices.some(p => p.id === selected))) return;
     this.#main.focus();
-    window.location.assign(state.resolver + (id ? "&provider=" + id : ""));
+    const { url, cache } = state.resolver;
+    let id = state.saved?.id;
+    if (selected || !id) {
+      const pending = this.#pending = new AbortController();
+      const result = await requestProvider(url, state.choices.map(p => p.id), selected, pending.signal);
+      if (pending.signal.aborted) return;
+      this.#pending = undefined;
+      if (result === "cancelled") return;
+      id = result === "unavailable" ? selected : result;
+      if (!id) {
+        this.#status.textContent = "App picker unavailable. Use ▾ to choose an app or copy.";
+        return;
+      }
+      // A textarea's value may change without a mutation event while the picker is open.
+      const current = this.#refresh();
+      if (current?.draft !== state.draft || current.resolver?.url.href !== url.href ||
+          !current.choices.some(p => p.id === id)) return;
+      const persisted = cache.save(id);
+      changes.dispatchEvent(new Event("change"));
+      if (!persisted) this.#status.textContent = "Remembered for this page only. ";
+      else if (result === "unavailable") this.#status.textContent = "Remembered on this site only. ";
+    }
+    const choice = state.choices.find(p => p.id === id);
+    if (!choice?.url) return;
+    this.#status.textContent += "Didn’t open? Try Open in " + choice.name + " again or copy.";
+    window.location.assign(choice.url);
   }
 
   #save(id: ProviderId | null) {

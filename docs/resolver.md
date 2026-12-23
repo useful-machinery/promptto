@@ -1,33 +1,27 @@
-# Temporary browser fallback
+# Preference-only resolver
 
-**Implementation experiment only.** A separate website could help readers try handoffs while native handlers are scarce. Retire it wherever direct links work. Neither the URI specification nor the registration request depends on this experiment.
+The resolver remembers an app ID across participating sites. It is optional and separate from the [URI scheme](protocol.md). The component builds app links on the publisher page. The picker never needs a prompt or context URL.
 
-## Local pilot
+## Try it
 
-Run `npm run resolver` and open [an example](http://127.0.0.1:8001/#prompt=Explain%20this%20project). A plain link works without any script on the publishing site. The resolver itself needs JavaScript to read the fragment.
+Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick Codex or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps. Copy stays local and leaves both preferences intact.
 
-```html
-<a href="http://127.0.0.1:8001/#prompt=Explain%20this%20project" referrerpolicy="no-referrer">Open prompt</a>
-```
+The local pilot uses unverified app links only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
 
-Use the [protocol field encoding](protocol.md#encoding-and-decoding) after the hash. The resolver extracts two optional fields before parsing the prompt and context. The dropdown adds a provider ID such as `&provider=cursor`. A publisher can limit the picker with `&clients=codex,cursor`. Both fields belong only to the resolver. An unknown or disallowed provider invalidates the link. Query strings are rejected. The page displays references as plain text.
+## How it works
 
-On loopback, choose Codex or Cursor to try a real, unverified app link. Commands, mentions and drafts over 4096 encoded characters use Copy only. This is a pilot limit. Other hosts offer Copy until clients pass review.
+1. The component checks local storage for a provider ID scoped to the resolver URL. It checks the current draft and allowed clients before each launch. A local choice wins even if another site changed the shared preference.
+2. On a cache miss or explicit switch, the component opens a blank popup, clears its opener and navigates without a referrer. The resolver URL contains no draft, context, query or fragment.
+3. The publisher sends the allowed IDs and an optional selected ID to the exact resolver origin. The picker returns a saved eligible ID or asks the reader to choose. Only the local demo origins on port 8000 can set a shared choice without a click in the picker. Other explicit changes require confirmation there.
+4. The component checks the replying window, origin, allowed IDs and explicit selection. It closes the popup, rechecks the draft, caches the ID and attempts the handoff locally. The picker cannot supply a destination URL.
+5. If the app fails to open, the named button retries directly. If the popup is blocked, use the dropdown to select locally. When storage is denied the publisher can remember the choice in memory. Closing the picker cancels an outstanding choice.
 
-The page saves the selected provider ID in local storage. Subsequent links to the same resolver show that app first with a highlighted button. On a new top-level navigation from the local demo on port 8000, the resolver tries the explicit provider or the last allowed choice. If neither exists, it shows the picker. A direct visit, reload, fragment change or missing or unrecognized referrer requires a click in the picker. The pilot trusts the demo origin to represent a deliberate choice. A referrer alone cannot prove a click.
+The shared preference persists in the resolver origin's local storage while the browser permits it. Opening the [picker directly](http://127.0.0.1:8001/) can change this default for future lookups. It cannot invalidate existing publisher caches.
 
-Selecting another app replaces the preference. Copy leaves it intact. When storage is blocked, the choice lasts only for this page. A navigation attempt cannot prove that the app opened, so Copy stays available.
+## Privacy and limits
 
-## Build
+The publisher learns the chosen ID. The picker sees the publisher origin through messaging, along with eligible IDs, and its host receives request metadata. Treat the picker as trusted to choose among allowed apps. A malicious picker could return the wrong allowed ID on an initial lookup. Explicit selections constrain the reply. Use a dedicated origin and avoid third-party scripts. The component does not contact the picker on page load.
 
-`npm run build` writes a standalone `dist/site/index.html` with inline styles and script. The content security policy allows only the bundled script and styles by hash. These hashes provide no independent proof of what a host served.
+The static build in `dist/site/index.html` includes the script and styles with a hash-based content security policy. The page has no app URL templates, draft parser, analytics or external assets. Links using the former prompt fragment are no longer supported.
 
-## What the resolver can see
-
-The fallback page reads the draft. The [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) stays out of the initial HTTP request, but the page’s JavaScript can read it. The host still receives request metadata. Links can also appear in browser history or be recorded by the application that shared them.
-
-The page uses no analytics, external assets, cookies or network requests to process the draft. Opening an app passes it the draft. Use manual copying for sensitive prompts. A shared default applies only to links using the same resolver origin in the same browser profile while its storage remains available.
-
-## Verification
-
-`npm test` exercises two publisher origins, preference changes, malformed links, blocked storage and clipboard access, and the public Copy fallback. The test intercepts external navigation. Real app behavior, browser launch restrictions and deployment provenance remain unverified.
+`npm test` captures launch attempts in Chrome without starting desktop apps. Browser popup policies, isolation headers and external protocol prompts can prevent automatic handoff. A launch request cannot prove that an app opened.
