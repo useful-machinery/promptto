@@ -1,3 +1,4 @@
+import { canPreview } from "./providers.js";
 import { createPreference, formatDraft, listProviders, resolveHandoff, type Target, type ProviderId } from "./core.js";
 
 function readDraft(host: HTMLElement, controls: HTMLElement) {
@@ -22,6 +23,20 @@ function readDraft(host: HTMLElement, controls: HTMLElement) {
   }
   if (text === undefined) throw invalid;
   return { text, context, draft: formatDraft(text, context) };
+}
+
+function resolverUrl(value: string, source: ReturnType<typeof readDraft>) {
+  const url = new URL(value);
+  const local = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  if (!(url.protocol === "https:" || (local && url.protocol === "http:")) ||
+      url.username || url.password || url.search || url.hash) {
+    throw new Error("Use a resolver HTTPS URL without credentials, query or fragment.");
+  }
+  const encode = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g,
+    c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  url.hash = "prompt=" + encode(source.text.replace(/\r\n?/g, "\n")) +
+    (source.context ? "&context=" + encode(source.context) : "");
+  return url.href;
 }
 
 const live = createPreference(() => localStorage);
@@ -107,7 +122,7 @@ class PromptTo extends HTMLElement {
     window.addEventListener("storage", this.#refresh);
     this.#observer.observe(this, {
       childList: true, characterData: true, subtree: true,
-      attributes: true, attributeFilter: ["readonly", "data-context", "href", "clients", "preview"]
+      attributes: true, attributeFilter: ["readonly", "data-context", "href", "clients", "preview", "resolver"]
     });
     this.#refresh();
   };
@@ -115,6 +130,13 @@ class PromptTo extends HTMLElement {
   #read() {
     const source = readDraft(this, this.#controls);
     const clients = this.getAttribute("clients");
+    const endpoint = this.getAttribute("resolver");
+    if (endpoint !== null) {
+      const choices = canPreview(source.draft) ? this.providers.map(p => ({ ...p, url: undefined })) : [];
+      let resolver = choices.length ? resolverUrl(endpoint, source) : undefined;
+      if (resolver && clients !== null) resolver += "&clients=" + choices.map(p => p.id).join(",");
+      return { draft: source.draft, choices, resolver, saved: undefined };
+    }
     const choices = this.providers.map(p => ({
       ...p,
       url: this.#preview ? undefined : resolveHandoff({
@@ -122,7 +144,7 @@ class PromptTo extends HTMLElement {
       })
     })).filter(p => this.#preview || p.url);
     const saved = choices.length ? this.#preference.read(clients) : undefined;
-    return { draft: source.draft, choices, saved: choices.find(p => p.id === saved?.id) };
+    return { draft: source.draft, choices, resolver: undefined, saved: choices.find(p => p.id === saved?.id) };
   }
 
   #refresh = () => {
@@ -134,8 +156,8 @@ class PromptTo extends HTMLElement {
       const state = this.#read();
       const saved = state.saved;
       this.#main.hidden = false;
-      this.#main.textContent = saved ? "Open in " + saved.name : "Copy prompt";
-      this.#main.onclick = saved ? () => this.#choose(saved.id) : () => this.#write();
+      this.#main.textContent = state.resolver ? "Open in app" : saved ? "Open in " + saved.name : "Copy prompt";
+      this.#main.onclick = state.resolver ? () => this.#route() : saved ? () => this.#choose(saved.id) : () => this.#write();
       this.#main.classList.toggle("pt-split", !!state.choices.length);
       this.#toggle.hidden = !state.choices.length;
       this.#toggle.setAttribute("aria-label", saved ? "Change assistant" : "Choose assistant");
@@ -155,10 +177,15 @@ class PromptTo extends HTMLElement {
     if (!state?.choices.length) return;
     for (const p of state.choices) {
       if (p.id !== state.saved?.id) {
-        this.#panel.append(button("Open in " + p.name, () => this.#choose(p.id)));
+        this.#panel.append(button("Open in " + p.name, () => {
+          if (state.resolver) this.#route(p.id);
+          else this.#choose(p.id);
+        }));
       }
     }
-    if (state.saved) {
+    if (state.resolver) {
+      this.#panel.append(document.createElement("hr"), button("Copy prompt", () => this.#write()));
+    } else if (state.saved) {
       this.#panel.append(button("Copy prompt", () => {
         this.#save(null);
         this.#main.focus();
@@ -172,6 +199,13 @@ class PromptTo extends HTMLElement {
     this.#panel.querySelector("button")?.focus();
   }
 
+  #route(id?: ProviderId) {
+    const state = this.#refresh();
+    if (!state?.resolver || (id && !state.choices.some(p => p.id === id))) return;
+    this.#main.focus();
+    window.location.assign(state.resolver + (id ? "&provider=" + id : ""));
+  }
+
   #save(id: ProviderId | null) {
     const stored = this.#preference.save(id);
     changes.dispatchEvent(new Event("change"));
@@ -182,6 +216,7 @@ class PromptTo extends HTMLElement {
     const state = this.#refresh();
     const choice = state?.choices.find(p => p.id === id);
     if (!state || !choice) return;
+    if (state.resolver) return;
     if (state.saved?.id !== id) this.#save(id);
     this.#main.focus();
     if (this.#preview) {
@@ -240,6 +275,7 @@ if (!customElements.get("prompt-to")) {
       margin-top: .45em; padding: .4em; width: fit-content; max-width: 100%;
       box-sizing: border-box; border: 1px solid #8885; border-radius: .65em;
     }
+    .promptto-controls .pt-panel hr { border: 0; border-top: 1px solid #8885; margin: .25em }
     .promptto-controls .pt-panel button {
       background: transparent; color: inherit; text-align: left; padding: .45em .7em;
     }

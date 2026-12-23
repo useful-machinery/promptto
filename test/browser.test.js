@@ -15,7 +15,6 @@ test("pilot page in Chrome", async t => {
           // Capture the exact navigation request without invoking a desktop app in CI.
           return route.fulfill({ contentType: "text/html", body: readFileSync("demo/index.html", "utf8")
             .replace("window.location.assign(", "window.launchRequests.push(") });
-        case "https://pilot.test/compare.html": return route.fulfill({ path: "demo/compare.html" });
         case "https://pilot.test/": return route.fulfill({ path: "demo/index.html" });
         case "http://127.0.0.1/dist/promptto.js":
         case "https://pilot.test/dist/promptto.js":
@@ -138,28 +137,10 @@ test("pilot page in Chrome", async t => {
     assert.deepEqual(await page.evaluate(() => window.writes), []);
   });
 
-  await t.test("comparison counts actions locally and resets", async () => {
+  await t.test("the assistant menu fits a narrow screen", async () => {
     const page = await load();
-    await page.getByText("Compare examples").click();
-    assert.equal(await page.locator("article").count(), 6);
-    const demo = page.locator("article").first();
-    await demo.locator("#choose").click();
-    await demo.getByText("Open in Cursor").click();
-    await demo.locator(".green").first().click();
-    await demo.getByText("1 click · Cursor selected").waitFor();
-    await demo.locator("#choose").click();
-    await demo.getByText("Copy prompt").click();
-    await demo.getByText("2 clicks · Switch apps and paste next").waitFor();
-    await page.getByText("Page actions", { exact: true }).click();
-    await page.getByText("Open in Claude").click();
-    await page.getByText("2 clicks · Claude selected").waitFor();
-    await page.getByText("Command", { exact: true }).click();
-    await page.getByText("Copy command").click();
-    await page.locator("article").filter({ hasText: "shadcn/ui · Create" }).getByText("2 clicks · Switch apps and paste next").waitFor();
-    await page.getByText("Reset examples").click();
-    assert.deepEqual(await page.locator("output").allTextContents(), Array(6).fill(""));
-    assert.deepEqual(await page.evaluate(() => window.writes), []);
     await page.setViewportSize({ width: 375, height: 800 });
+    await page.locator("prompt-to").first().getByRole("button", { name: "Choose assistant" }).click();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
 

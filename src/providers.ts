@@ -60,3 +60,13 @@ export function resolveVerified(request: HandoffRequest, records: readonly Verif
 export function resolveHandoff(request: HandoffRequest) {
   return resolveVerified(request, verified);
 }
+
+export function canPreview(draft: string) {
+  return draft.length <= 4096 && !/^\s*\/|@/m.test(draft) && encodeURIComponent(draft).length <= 4096;
+}
+
+// Local resolver pilot only. Never use a publisher-supplied destination.
+export function previewLink(id: ProviderId, draft: string) {
+  const adapter = adapters.find(a => a.id === id);
+  return adapter && canPreview(draft) ? adapter.prefix + encodeURIComponent(draft) : undefined;
+}

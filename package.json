@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "esbuild src/element.ts --bundle --format=esm --outfile=demo/dist/promptto.js --servedir=demo --serve=127.0.0.1:8000",
-    "build": "tsc && esbuild src/element.ts --bundle --format=esm --minify --outfile=dist/promptto.js && node scripts/size.js",
-    "test:unit": "npm run build && node --test test/core.test.js test/providers.test.js",
-    "test": "npm run build && node --test"
+    "dev": "node scripts/dev.js",
+    "build": "tsc && esbuild src/element.ts --bundle --format=esm --minify --outfile=dist/promptto.js && node scripts/size.js && node scripts/resolver.js",
+    "test:unit": "npm run build && node --test test/core.test.js test/providers.test.js test/protocol.test.js",
+    "test": "npm run build && node --test",
+    "resolver": "node scripts/resolver.js && esbuild --servedir=dist/site --serve=127.0.0.1:8001"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

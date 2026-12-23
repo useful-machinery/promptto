@@ -18,7 +18,7 @@
   #registry output { display: block; font-weight: 600 }
 </style>
 <main>
-  <small>COMPONENT PREVIEW</small> <a style="float:right;font-size:.9rem" href="/compare.html">Compare examples →</a>
+  <small>COMPONENT PREVIEW</small>
   <h1>promptto</h1>
   <p id="hint">Use ▾ to choose an assistant. This demo simulates app launches.</p>
   <h2>Plain text</h2>
@@ -49,7 +49,15 @@
       example.providers.map(p => p.name).join(" → ") || "Copy only";
   }
   if (customElements.get("prompt-to")) {
-    if (["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) {
+    const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+    if (local && location.port === "8000") {
+      document.querySelector("#hint").textContent =
+        "Open in app uses your last choice. Use ▾ to switch apps or copy the prompt.";
+      for (const sample of document.querySelectorAll("prompt-to")) {
+        sample.removeAttribute("preview");
+        sample.setAttribute("resolver", "http://127.0.0.1:8001/");
+      }
+    } else if (local) {
       document.querySelector("#hint").textContent =
         "Use ▾ to choose an assistant. Codex uses a real app link. Cursor is simulated.";
       for (const sample of document.querySelectorAll("prompt-to[preview]")) {
