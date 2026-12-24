@@ -8,23 +8,7 @@ Run `npm run dev` and open [the pilot page](http://127.0.0.1:8000/). **Open in a
 
 Click **Reset preferences** at the top of the demo to clear the demo cache and shared picker choice together. The next click on **Open in app** shows the picker again. Other sites keep their own caches.
 
-The local pilot offers ChatGPT (`chatgpt`), Claude (`claude`), Cursor (`cursor`), and Devin Desktop (`devin-desktop`) as native desktop links. If a handler is missing or the browser blocks it, choose **Copy prompt**. A blocked native link never redirects to a web app. Use synthetic prompts until each client’s draft and submission behavior is verified. The second draft should end with a blank line and `Context: https://example.org/docs/setup`.
-
-[ChatGPT desktop](https://learn.chatgpt.com/docs/app/commands) uses `codex://threads/new?prompt=…`. Saved `codex` preferences migrate to `chatgpt`. Use `chatgpt` in publisher allowlists. Claude uses `claude://new?surface=chat&q=…` based on the installed macOS client. Cursor uses `cursor://anysphere.cursor-deeplink/prompt?text=…`. [Devin Desktop](https://ailinks.swerdlow.dev/devin) uses `devin://cascade?prompt=…`.
-
-**More apps** includes web destinations from [shadcn/ui](https://github.com/shadcn-ui/ui/blob/main/apps/v4/components/docs-copy-page.tsx), [Vercel AI Elements](https://elements.ai-sdk.dev/components/open-in-chat) and [Mintlify](https://www.mintlify.com/docs/ai/contextual-menu).
-
-| Web app | Publisher ID |
-| --- | --- |
-| v0 | `v0` |
-| T3 Chat | `t3` |
-| Scira | `scira` |
-| Perplexity | `perplexity` |
-| Grok | `grok` |
-| Google AI Studio | `aistudio` |
-| Devin Cloud | `devin` |
-
-**Open in** sends the draft, including any context, directly to the chosen web app in the current tab. The link omits the referrer, but the prompt appears in the URL and may be retained in browser history and provider logs. The provider may submit it immediately. This also applies to remembered choices. Only **Copy prompt** writes to the clipboard. The proposed `promptto:` scheme still requires an editable, unsent draft.
+The [provider list](providers.md) covers desktop and web links. Use sample text. A web app may submit the prompt as soon as it opens. See [what each party receives](privacy.md).
 
 ## Embed
 
@@ -69,6 +53,4 @@ With more than four eligible apps, **More apps** shows the remaining choices in 
 
 Expand **Publisher settings**. The [demo registry](http://127.0.0.1:8000/#registry) edits the second example’s `clients` attribute. Omit it for the bundled order, use `clients="cursor chatgpt"` to reorder, or use `clients=""` for Copy only. Unknown IDs and later duplicates are ignored. The element’s `providers` getter returns the current list of candidate IDs and names. Listing a provider says nothing about whether its app is installed or verified.
 
-The DOM-free core exports `listProviders(clients)` and `resolveHandoff({ id, clients, text, context, target })`. Pass the current allowlist and original prompt text. This local function validates the draft and returns a URL only for the selected provider and an exact verified OS, browser and client version. Missing target information, commands, mentions and overlong encoded drafts yield `undefined`. Invalid drafts and unsupported options throw. The caller must keep Copy available.
-
-Adapter definitions and the reviewed compatibility table live in [src/providers.ts](../src/providers.ts). Only add verification rows with dated evidence and a tested maximum length for the percent-encoded draft including context. Test fixtures never enter the bundled table. All providers currently have zero verified combinations, so standalone embeds without `preview` offer Copy only. For verified integrations, assign `element.targets` a map from provider ID to known `{ os, browser, clientVersion }` values. Leave unknown targets unset. Never derive this object from untrusted link parameters. The browser does not probe for installed apps or infer client versions.
+See [provider verification](providers.md#verification) for the checks that determine which apps appear.

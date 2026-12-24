@@ -89,6 +89,6 @@ Do not place secrets in URIs. Browsers, operating systems, applications and link
 
 ## Interoperability
 
-The [test cases](protocol-fixtures.json) contain complete URIs. For each valid case, compare the decoded fields, canonical URI and text-only draft. For invalid cases, verify rejection before any side effect. Test two independent handlers for fidelity, cancellation and explicit submission. Include offline composition and confirm that neither opening nor canceling retrieves the optional reference.
+The [test cases](fixtures.json) contain complete URIs. For each valid case, compare the decoded fields, canonical URI and text-only draft. For invalid cases, verify rejection before any side effect. Test two independent handlers for fidelity, cancellation and explicit submission. Include offline composition and confirm that neither opening nor canceling retrieves the optional reference.
 
 The draft number identifies this document. There is no version field on the wire.

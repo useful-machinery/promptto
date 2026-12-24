@@ -1,27 +1,25 @@
-# Roadmap
+# Open questions
 
-## 1. Define the draft protocol
+## What happens after a click?
 
-Given the same link, do two independent clients show the same editable draft?
+The [local demo](component.md#try-the-demo) builds links to eleven destinations. Browser tests check where the links point. We still need [evidence from real apps](../CONTRIBUTING.md#check-an-app) before enabling any of them in ordinary embeds.
 
-Review the [working draft](protocol.md) and [fixtures](protocol-fixtures.json). Implement a DOM-free encoder and decoder, then check round trips and rejection cases against the fixtures. Compare the result with the [existing formatter](../src/draft.ts). Resolve versioning and length limits before freezing the syntax.
+Check the button with a keyboard and screen reader. Try a blocked popup, disabled storage and a missing desktop app. Can the reader still copy the prompt and tell what happened?
 
-Review [prior art and the provisional registration template](registration.md). Seek a shared inline format with AI Links before requesting a new scheme. Registration alone would tell us nothing about client support.
+## Is a shared preference worth another site?
 
-Run the protocol fixtures against two independent clients. Record the OS, browser, client version, date, maximum verified encoded length and evidence. Confirm that opening and canceling leave existing drafts intact and cause no submission, tool use or reference retrieval. After editing and sending, only the edited text should arrive, exactly once.
+The [resolver](resolver.md) lets a new site ask which app to use. A returning site uses its own cached choice, even if the reader switched apps elsewhere. Try both paths across browser profiles and compare the result with a site that remembers only its own choice.
 
-## 2. Test a temporary browser fallback
+With consent, compare the time it takes to reach an editable draft by hand and with the button. Record failures and uses of Copy outside the component.
 
-The [resolver experiment](resolver.md) is an optional deployment aid while native support is limited. Evaluate it separately from scheme conformance. Native handlers must work without it.
+## Can two apps agree on a draft?
 
-## 3. Polish the optional component
+The [parser](../src/protocol.ts) checks the [fixtures](protocol/fixtures.json) and returns draft text. Add a public encoder and round-trip tests. Settle length limits and versioning before freezing the [syntax](protocol/specification.md).
 
-Keep one split button and no intermediate editor. The [component](component.md) can delegate preferences to the optional resolver or keep them on the publisher origin.
+Run the same cases through two independent handlers. Check that each can compose offline, preserve the text and leave the reference alone. Neither handler should need the browser resolver.
 
-Test a generic **Open in app** action for native links alongside the existing **Copy prompt** default for local embeds. Keep the source selectable if scripting fails. Preserve keyboard navigation, focus return and clipboard feedback. Use the same protocol fixtures for plain links and component-generated links.
+Review [existing proposals](protocol/prior-art.md) with the AI Links authors before pursuing [registration](protocol/registration.md).
 
-For the Useful Machinery pilot, compare the same setup task with manual copying. With consent, measure time to an editable draft, completion and fallback use outside the component. Use the results to decide whether a wider rollout is worthwhile.
+## Can someone else reproduce a release?
 
-## Release engineering
-
-Keep the browser bundle within 10 KiB gzipped. Add a locked Nix package build, independently reproduced hashes and signed artifacts before publishing. The current devenv lock covers the development shell.
+The build checks the component’s 10 KiB gzip budget. The devenv lock pins the development shell. Package the release with Nix, compare artifact hashes from independent builds and sign the release.

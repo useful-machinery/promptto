@@ -1,24 +1,92 @@
 # promptto
 
-A `promptto:` link opens an editable draft in the reader’s preferred AI assistant. The publisher supplies the text. The reader chooses the assistant and decides whether to send.
+**Like `mailto:`, but for prompts.**
+
+[Try the demo](https://promptto.useful-machi-1515.chatgpt.site/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/protocol/specification.md)
+
+![In the local demo, a reader chooses Claude from the Open in app menu. The next prompt already says Open in Claude.](docs/assets/demo.gif)
+
+## Why?
+
+**Copy prompt** is… fine? That is, if you don’t mind spending the agentic era shuttling text between websites and chatbot windows.
+
+Can’t we do better?
+
+We solved this for email [28 years ago](https://www.rfc-editor.org/rfc/rfc2368.html). When I put my email address on a page, you don’t have to copy it and paste it into your mail app. You click a `mailto:` link and your preferred mail app opens a draft addressed to me. I can even fill in the subject and body for you. Lo! A miracle! Let’s do the same for prompts.
+
+## What is this?
+
+Building the AI equivalent of `mailto:` means getting a lot of humans to agree. Then there’s the chicken-and-egg problem. Why would you put a link on your site that no app can open? And why would anyone who makes an AI harness support a link nobody uses, especially when they already have one that opens their own app?
+
+This is going to be a slow burn. And in 2026, nobody does slow.
+
+This repo is a bridge. It gets us most of the way there with a few tradeoffs.
+
+- A [web component](docs/component.md) lets you put an **Open in app** or **Copy prompt** button next to a prompt. It remembers the reader’s last choice of app in that site’s local storage.
+- An optional [preference resolver](docs/resolver.md) lets sites share that choice across domains without sharing the prompt.
+- A [draft proposal for `promptto:` links](docs/protocol/specification.md) could, if adopted, make this entire project obsolete.
+
+## Getting started
+
+The [demo](https://promptto.useful-machi-1515.chatgpt.site/) remembers your choice on that site. [Run it locally](#development) to try the shared preference resolver.
+
+To build the component, run `npm ci` and `npm run build` from the root of this repo. The build produces a single file, `dist/promptto.js`. Serve it wherever you keep your JavaScript and use its URL in the script tag. This example puts it alongside the HTML page.
 
 ```html
-<a href="promptto:?prompt=Explain%20this%20project">Open in AI</a>
+<script type="module" src="./promptto.js"></script>
+
+<prompt-to>Explain this project to me.</prompt-to>
 ```
 
-The URI contains the complete draft. A handler can compose it offline. An optional `context` field carries a reference that stays unfetched unless the reader authorizes retrieval.
+If JavaScript is unavailable, you can still select and copy the text normally.
 
-## Proposal
+The [component guide](docs/component.md) shows how to customize the component’s appearance, choose which apps to offer, and include a link for context.
 
-The [URI scheme specification](docs/protocol.md) defines the syntax and handler behavior. The [interoperability cases](docs/protocol-fixtures.json) cover valid and invalid URIs. The [registration draft](docs/registration.md) compares related proposals and records the proposed IANA request. The name is unregistered and native support remains experimental.
+## How can we share someone’s preferred client across sites?
 
-## Implementation
+Browsers keep each site’s local storage separate. If you pick Claude on one site, a second site can’t read that choice. What we can do is use a “[domain resolver](docs/resolver.md).” It’s a small page that saves your preferred app’s ID in its own local storage.
 
-The [Web Component](docs/component.md) asks an optional picker for an app ID and caches that choice locally. On later clicks the component opens the named app directly. The publisher keeps the draft until handoff. The [roadmap](docs/roadmap.md) tracks implementation work separately from the scheme proposal.
+**The resolver never receives the prompt or the context link.** All it learns from the component is which site asked, which apps were offered, and which one was picked.
+
+```mermaid
+sequenceDiagram
+    participant A as Site A
+    participant R as Shared resolver
+    participant B as Site B
+    participant C as Claude
+
+    Note over A: You choose Claude
+    A->>R: Available app IDs and your choice
+    Note over R: Saves only the app ID (claude)
+    R-->>A: claude
+    Note over A: Caches claude locally
+    A->>C: Site A’s prompt and optional context
+
+    Note over B: You click Open in app
+    B->>R: Available app IDs
+    R-->>B: claude
+    Note over B: Caches claude locally
+    B->>C: Site B’s prompt and optional context
+```
+
+Each site builds its own link to Claude. Once it remembers your choice, it skips the resolver on later clicks.
+
+Anyone can host a resolver. Each resolver domain has its own preference store, so sites need to use the same resolver to share a choice.
+
+See [Who sees what](docs/privacy.md) for more details.
+
+## Supported Apps
+
+| Link | Apps |
+| --- | --- |
+| Desktop | ChatGPT, Claude, Cursor, Devin Desktop |
+| Web | v0, T3 Chat, Scira, Perplexity, Grok, Google AI Studio, Devin Cloud |
+
+A desktop link needs an installed app. If the link doesn’t work, **Copy prompt** is always available. See the [provider list](docs/providers.md) for IDs, link formats, and verification status.
 
 ## Development
 
-Run these commands from the project root with Nix and devenv installed. The shell provides Node.js 24 and npm. The full browser suite uses Google Chrome from the host.
+With [Nix](https://nixos.org/download/) and [devenv](https://devenv.sh/getting-started/) installed, run the following from the project root.
 
 ```sh
 devenv shell
@@ -26,14 +94,20 @@ npm ci
 npm run dev
 ```
 
-The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [preference picker](http://127.0.0.1:8001/). This [optional browser fallback](docs/resolver.md) builds a standalone page at `dist/site/index.html`. Run `npm run build` again after edits and refresh.
+Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Reset preferences** to start over. The [resolver](http://127.0.0.1:8001/) runs on a second port so the two pages have separate storage.
 
-The component development server serves only `demo/` and the in-memory bundle. It rebuilds the component on request. Refresh the page after editing.
+## Contributing
 
-| Command | What it runs |
-| --- | --- |
-| `npm run build` | TypeScript, the component bundle and its 10 KiB gzip check, and the static resolver |
-| `npm run test:unit` | Build and DOM-free tests |
-| `npm test` | Build and all tests, including headless Chrome |
+See [Contributing](CONTRIBUTING.md) for tests and reporting instructions.
 
-After installing dependencies, run `devenv test` from outside the shell for the browser-free checks. `devenv.lock` pins the shell inputs and `package-lock.json` pins JavaScript dependencies. A separate Nix derivation for release artifacts is still planned.
+## The `promptto:` proposal
+
+Here’s what I want to replace this project with.
+
+```html
+<a href="promptto:?prompt=Explain%20this%20project">Open in app</a>
+```
+
+Your device would open the link in your preferred app. You could edit the draft, send it, or close the window.
+
+The scheme is a [working draft](docs/protocol/specification.md). We’re [comparing existing proposals](docs/protocol/prior-art.md) before [asking IANA to register a name](docs/protocol/registration.md).

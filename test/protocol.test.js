@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fixtures from "../docs/protocol-fixtures.json" with { type: "json" };
+import fixtures from "../docs/protocol/fixtures.json" with { type: "json" };
 import { parsePromptUri } from "../dist/protocol.js";
 
 test("parse the draft exactly once from both input and canonical URIs", () => {

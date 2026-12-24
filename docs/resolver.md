@@ -1,12 +1,12 @@
 # Preference-only resolver
 
-The resolver remembers an app ID across participating sites. It is optional and separate from the [URI scheme](protocol.md). The component builds app links on the publisher page. The picker never needs a prompt or context URL.
+The resolver remembers an app ID across participating sites. It is optional and separate from the [URI scheme](protocol/specification.md). The component builds app links on the publisher page. The picker never needs a prompt or context URL.
 
 ## Try it
 
 Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick ChatGPT, Claude or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps. Copy stays local and leaves both preferences intact.
 
-The local pilot enables native desktop links and [web deep links](component.md#try-the-demo) only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
+The local pilot enables native desktop links and [web deep links](providers.md#web-apps) only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
 
 ## How it works
 
@@ -18,9 +18,9 @@ The local pilot enables native desktop links and [web deep links](component.md#t
 
 The shared preference persists in the resolver origin's local storage while the browser permits it. Opening the [picker directly](http://127.0.0.1:8001/) can change this default for future lookups. It cannot invalidate existing publisher caches.
 
-## Privacy and limits
+## Hosting and testing
 
-The publisher learns the chosen ID. The picker sees the publisher origin through messaging, along with eligible IDs, and its host receives request metadata. Treat the picker as trusted to choose among allowed apps. A malicious picker could return the wrong allowed ID on an initial lookup. Explicit selections constrain the reply. Use a dedicated origin and avoid third-party scripts. The component does not contact the picker on page load.
+Host the built page on a dedicated origin. Review [what the picker can see and control](privacy.md) before choosing a host.
 
 The static build in `dist/site/index.html` includes the script and styles with a hash-based content security policy. The page has no app URL templates, draft parser, analytics or external assets. Links using the former prompt fragment are no longer supported.
 
