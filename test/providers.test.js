@@ -1,16 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createPreference, listProviders, resolveHandoff } from "../dist/core.js";
-import { previewLink, resolveVerified } from "../dist/providers.js";
 
-const target = { os: "macos", browser: "fixture", clientVersion: "test" };
-const request = { target, id: "chatgpt", text: "C++ & 50% #1\r\n東京 🚀 &send=1",
-  context: "https://example.org/?a=1&b=%20#ref" };
-const fixture = { ...target, id: "chatgpt", maxEncodedLength: 1024,
-  testedOn: "2026-12-21", evidence: "synthetic only" };
+const request = { id: "chatgpt", text: "C++ & 50% #1\r\n東京 🚀 &send=1\nhttps://example.org/?a=1&b=%20#ref" };
 
 test("allowlists preserve first occurrence, skip unknowns and distinguish empty from missing", () => {
-  assert.deepEqual(listProviders(null).map(p => p.id), "chatgpt claude cursor devin-desktop v0 t3 scira perplexity grok aistudio devin".split(" "));
+  assert.deepEqual(listProviders(null).map(p => p.id), "chatgpt claude cursor devin-desktop antigravity claude-code claude-cowork copilot goose vscode zed v0 t3 scira perplexity grok aistudio devin".split(" "));
   assert.deepEqual(listProviders(" cursor\t__proto__ codex chatgpt unknown cursor "), [
     { id: "cursor", name: "Cursor" }, { id: "chatgpt", name: "ChatGPT" }
   ]);
@@ -19,33 +14,45 @@ test("allowlists preserve first occurrence, skip unknowns and distinguish empty 
   assert.equal(listProviders()[0].name, "ChatGPT");
 });
 
-test("bundled registry has no evidence for synthetic targets and rejects launch options", () => {
-  for (const { id } of listProviders()) assert.equal(resolveHandoff({ ...request, id }), undefined);
+test("rejects unsupported launch options", () => {
   assert.throws(() => resolveHandoff({ ...request, send: true }), /Unsupported/);
-  assert.throws(() => resolveHandoff({ ...request, context: "/local" }), /HTTPS/);
+  assert.throws(() => resolveHandoff({ ...request, context: "https://example.org" }), /Unsupported/);
 });
 
-test("fixture adapters encode one exact argument without submitting or changing existing escapes", () => {
-  const expected = "C++ & 50% #1\n東京 🚀 &send=1\n\nContext: " + request.context;
+test("desktop adapters encode one exact argument without submitting or changing existing escapes", () => {
+  const expected = "C++ & 50% #1\n東京 🚀 &send=1\nhttps://example.org/?a=1&b=%20#ref";
   for (const [id, prefix] of [
     ["chatgpt", "codex://threads/new?prompt="],
-    ["claude", "claude://new?surface=chat&q="],
+    ["claude", "claude://claude.ai/new?q="],
     ["cursor", "cursor://anysphere.cursor-deeplink/prompt?text="],
-    ["devin-desktop", "devin://cascade?prompt="]]) {
+    ["devin-desktop", "devin://cascade?prompt="],
+    ["antigravity", "antigravity://open?prompt="],
+    ["claude-code", "claude://code/new?q="],
+    ["claude-cowork", "claude://cowork/new?q="],
+    ["copilot", "ghapp://session/new?prompt="],
+    ["goose", "goose://new-session?prompt="],
+    ["zed", "zed://agent?prompt="]]) {
     const encoded = encodeURIComponent(expected);
-    const row = { ...fixture, id, maxEncodedLength: encoded.length };
-    assert.equal(resolveVerified({ ...request, id }, [row]), prefix + encoded);
-    assert.equal(resolveVerified({ ...request, id }, [{ ...row, maxEncodedLength: encoded.length - 1 }]), undefined);
+    assert.equal(resolveHandoff({ ...request, id }), prefix + encoded);
   }
 });
 
-test("unsupported targets, commands and disallowed choices never switch destinations", () => {
+test("VS Code decodes the query before Copilot reads a single prompt", () => {
+  const link = resolveHandoff({ ...request, id: "vscode" });
+  assert.ok(link.startsWith("vscode://GitHub.Copilot-Chat/chat?prompt="));
+  const params = new URLSearchParams(decodeURIComponent(new URL(link).search.slice(1)));
+  assert.deepEqual([...params], [["prompt", request.text.replace("\r\n", "\n")]]);
+  assert.equal(resolveHandoff({ id: "vscode", text: "+".repeat(900) }), undefined);
+});
+
+test("allowlists and draft limits apply without client detection", () => {
+  const atLimit = { id: "cursor", text: " ".repeat(1365) + "x" };
+  assert.ok(resolveHandoff(atLimit));
+  assert.equal(resolveHandoff({ ...atLimit, text: atLimit.text + "x" }), undefined);
   for (const change of [
-    { clients: "" }, { clients: "cursor" }, { id: "cursor" }, { id: "constructor" },
-    { target: undefined }, { target: { ...target, os: "ios" } },
-    { target: { ...target, browser: "other" } }, { target: { ...target, clientVersion: "other" } },
+    { clients: "" }, { clients: "cursor" }, { id: "codex" }, { id: "constructor" },
     { text: "  /run" }, { text: "hello\n /run" }, { text: "use @plugin" }
-  ]) assert.equal(resolveVerified({ ...request, ...change }, [fixture]), undefined);
+  ]) assert.equal(resolveHandoff({ ...request, ...change }), undefined);
 });
 
 test("retired Codex preferences migrate to ChatGPT without bypassing allowlists", () => {
@@ -67,11 +74,10 @@ test("web deep links encode the complete draft as a single parameter", () => {
     perplexity: "https://www.perplexity.ai/search?q=", grok: "https://grok.com/?q=",
     aistudio: "https://aistudio.google.com/prompts/new_chat?prompt=", devin: "https://app.devin.ai/?prompt="
   })) {
-    const draft = request.text.replace("\r\n", "\n") + "\n\nContext: " + request.context;
-    const link = previewLink(id, draft);
+    const draft = request.text.replace("\r\n", "\n");
+    const link = resolveHandoff({ ...request, id });
     assert.equal(link, prefix + encodeURIComponent(draft));
     assert.deepEqual([...new URL(link).searchParams.values()], [draft]);
-    assert.equal(previewLink(id, "/run"), undefined);
-    assert.equal(resolveVerified({ ...request, id }, [{ ...fixture, id }]), link);
+    assert.equal(resolveHandoff({ id, text: "/run" }), undefined);
   }
 });

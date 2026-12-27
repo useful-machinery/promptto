@@ -22,13 +22,13 @@ This is going to be a slow burn. And in 2026, nobody does slow.
 
 This repo is a bridge. It gets us most of the way there with a few tradeoffs.
 
-- A [web component](docs/component.md) lets you put an **Open in app** or **Copy prompt** button next to a prompt. It remembers the reader’s last choice of app in that site’s local storage.
-- An optional [preference resolver](docs/resolver.md) lets sites share that choice across domains without sharing the prompt.
+- A [web component](docs/component.md) lets you put an **Open in app** button next to a prompt. It remembers the reader’s last choice of app in that site’s local storage.
+- An optional [domain resolver](docs/resolver.md) lets sites share that choice across domains without sharing the prompt.
 - A [draft proposal for `promptto:` links](docs/protocol/specification.md) could, if adopted, make this entire project obsolete.
 
 ## Getting started
 
-The [demo](https://promptto.useful-machi-1515.chatgpt.site/) remembers your choice on that site. [Run it locally](#development) to try the shared preference resolver.
+The [demo](https://promptto.useful-machi-1515.chatgpt.site/) remembers your choice on that site. [Run it locally](#development) to try the domain resolver.
 
 To build the component, run `npm ci` and `npm run build` from the root of this repo. The build produces a single file, `dist/promptto.js`. Serve it wherever you keep your JavaScript and use its URL in the script tag. This example puts it alongside the HTML page.
 
@@ -38,40 +38,45 @@ To build the component, run `npm ci` and `npm run build` from the root of this r
 <prompt-to>Explain this project to me.</prompt-to>
 ```
 
+Click **Open in app** to pick an app from the dropdown. Pick Claude and the next button says **Open in Claude**. Use ▾ to switch apps or copy the prompt without changing your choice. If no apps are eligible, the button says **Copy prompt**.
+
 If JavaScript is unavailable, you can still select and copy the text normally.
 
-The [component guide](docs/component.md) shows how to customize the component’s appearance, choose which apps to offer, and include a link for context.
+The [component guide](docs/component.md) shows how to customize the component’s appearance and choose which apps to offer.
 
 ## How can we share someone’s preferred client across sites?
 
 Browsers keep each site’s local storage separate. If you pick Claude on one site, a second site can’t read that choice. What we can do is use a “[domain resolver](docs/resolver.md).” It’s a small page that saves your preferred app’s ID in its own local storage.
 
-**The resolver never receives the prompt or the context link.** All it learns from the component is which site asked, which apps were offered, and which one was picked.
+**The domain resolver never receives the prompt.** The component visits the domain resolver in the same tab. It shares the site’s origin, a one-time token, the available apps and any app you picked.
 
 ```mermaid
 sequenceDiagram
     participant A as Site A
-    participant R as Shared resolver
+    participant R as Domain resolver
     participant B as Site B
     participant C as Claude
 
-    Note over A: You choose Claude
+    Note over A: You click Open in app
+    A->>R: Available app IDs
+    R-->>A: No saved choice
+    Note over A: You choose Claude from Site A’s dropdown
+    Note over A: Caches claude locally
+    A->>C: Site A’s prompt
     A->>R: Available app IDs and your choice
     Note over R: Saves only the app ID (claude)
-    R-->>A: claude
-    Note over A: Caches claude locally
-    A->>C: Site A’s prompt and optional context
+    R-->>A: Returns to Site A
 
     Note over B: You click Open in app
     B->>R: Available app IDs
     R-->>B: claude
     Note over B: Caches claude locally
-    B->>C: Site B’s prompt and optional context
+    B->>C: Site B’s prompt
 ```
 
-Each site builds its own link to Claude. Once it remembers your choice, it skips the resolver on later clicks.
+Each site builds its own link to Claude. Once it remembers your choice, it skips the domain resolver on later clicks.
 
-Anyone can host a resolver. Each resolver domain has its own preference store, so sites need to use the same resolver to share a choice.
+Anyone can host a domain resolver. Each has its own preference store, so sites need to use the same one to share a choice.
 
 See [Who sees what](docs/privacy.md) for more details.
 
@@ -79,7 +84,7 @@ See [Who sees what](docs/privacy.md) for more details.
 
 | Link | Apps |
 | --- | --- |
-| Desktop | ChatGPT, Claude, Cursor, Devin Desktop |
+| Desktop | ChatGPT, Claude, Cursor, Devin Desktop, Antigravity, Claude Code, Claude Cowork, GitHub Copilot, Goose, VS Code, Zed |
 | Web | v0, T3 Chat, Scira, Perplexity, Grok, Google AI Studio, Devin Cloud |
 
 A desktop link needs an installed app. If the link doesn’t work, **Copy prompt** is always available. See the [provider list](docs/providers.md) for IDs, link formats, and verification status.
@@ -94,7 +99,7 @@ npm ci
 npm run dev
 ```
 
-Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Reset preferences** to start over. The [resolver](http://127.0.0.1:8001/) runs on a second port so the two pages have separate storage.
+Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Reset preferences** to start over. The [domain resolver](http://127.0.0.1:8001/) runs on a second port so the two pages have separate storage.
 
 ## Contributing
 

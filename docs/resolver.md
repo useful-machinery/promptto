@@ -1,27 +1,46 @@
-# Preference-only resolver
+# Domain resolver
 
-The resolver remembers an app ID across participating sites. It is optional and separate from the [URI scheme](protocol/specification.md). The component builds app links on the publisher page. The picker never needs a prompt or context URL.
+The domain resolver remembers an app ID across participating sites. The publisher shows the dropdown and opens the app. The domain resolver never receives the prompt.
 
 ## Try it
 
-Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick ChatGPT, Claude or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps. Copy stays local and leaves both preferences intact.
+Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick ChatGPT, Claude or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps.
 
-The local pilot enables native desktop links and [web deep links](providers.md#web-apps) only when both origins are on loopback. Other resolver embeds use the same verified adapters as standalone embeds. Until a client passes review, those embeds offer Copy. Commands, mentions and drafts longer than 4096 encoded characters also use Copy in the pilot.
+The component uses the same [app links and Copy fallback](providers.md#link-selection) with or without a resolver.
 
-## How it works
+## When do I have to choose?
 
-1. The component checks local storage for a provider ID scoped to the resolver URL. It checks the current draft and allowed clients before each launch. A local choice wins even if another site changed the shared preference.
-2. On a cache miss or explicit switch, the component opens a blank popup, clears its opener and navigates without a referrer. The resolver URL contains no draft, context, query or fragment.
-3. The publisher sends the allowed IDs and an optional selected ID to the exact resolver origin. The picker returns a saved eligible ID or asks the reader to choose. Only the local demo origins on port 8000 can set a shared choice without a click in the picker. Other explicit changes require confirmation there.
-4. The component checks the replying window, origin, allowed IDs and explicit selection. It closes the popup, rechecks the draft, caches the ID and attempts the handoff locally. The picker cannot supply a destination URL.
-5. If the app fails to open, the named button retries directly. If the popup is blocked, use the dropdown to select locally. When storage is denied the publisher can remember the choice in memory. Closing the picker cancels an outstanding choice.
+Suppose you picked Claude on Site A. The first time you click **Open in app** on Site B, the component asks the domain resolver which app you prefer. If Site B offers Claude, the domain resolver replies with `claude` without asking you again. If you haven’t picked an app yet or Site B doesn’t offer Claude, Site B opens its own dropdown.
 
-The shared preference persists in the resolver origin's local storage while the browser permits it. Opening the [picker directly](http://127.0.0.1:8001/) can change this default for future lookups. It cannot invalidate existing publisher caches.
+Site B saves the app ID locally and builds the link to Claude itself. The next time you click **Open in Claude**, Site B skips the domain resolver. Changing your preference elsewhere won’t update Site B’s saved choice.
+
+## How do I switch apps?
+
+Choose **Open in Cursor** from Site B’s dropdown. Site B opens Cursor immediately, then visits the domain resolver to save your choice. Site A keeps its saved choice until you switch there too.
+
+## Why does the page change?
+
+Browsers can [give an embedded page separate storage on each site](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/State_Partitioning). To read or write the same preference across sites, the component visits the domain resolver in the current tab and comes back. It never opens a popup.
+
+- **Open in app** takes one trip to look up your choice. If there’s no match, the dropdown opens on the publisher’s page. Choosing an app takes another trip to save it.
+- **Picking an app from ▾** skips the lookup. The component requests a desktop launch during your click, before the trip to save your choice. Web apps open after the trip because they use the same tab.
+- **Open in Claude** and **Copy prompt** skip the domain resolver.
+
+The browser may reload the page on return. If your site has unsaved work or generates a different prompt on each load, consider leaving out the domain resolver. If a browser blocks the desktop launch after navigation, click the named button to retry directly.
+
+## How does the browser get back?
+
+1. The component saves a one-time token, the button’s position, the eligible apps, any explicit choice, the resolver URL and a fingerprint of the page URL and prompt in the publisher’s session storage. The request expires after one minute.
+2. The browser sends the publisher’s origin as the referrer. The domain resolver reads the token and app IDs from the URL fragment. It never gets the publisher’s path, query, fragment or prompt.
+3. The domain resolver reads or writes the preference and replaces its history entry with `/promptto-return.html` on the referring origin. It puts the token and app ID in the fragment. An empty ID means no match or a failed save.
+4. The return page matches the token, records the result in session storage and goes back. If the component already requested a desktop launch, it discards the result to avoid a second launch. Otherwise it checks the original page, prompt, resolver and eligible apps before building the app link. An explicit selection must match.
+
+If session storage is unavailable, the component skips the trip. If the trip is interrupted, use Back to choose locally. A failed save still lets you open your chosen app.
 
 ## Hosting and testing
 
-Host the built page on a dedicated origin. Review [what the picker can see and control](privacy.md) before choosing a host.
+Run `npm run build`. Host `dist/site/index.html` on a dedicated origin. Each participating publisher serves `dist/promptto-return.html` at `/promptto-return.html` on its own origin. Serve that file directly, without redirects, routing middleware that rewrites the page, or third-party scripts. The [local demo](http://127.0.0.1:8000/) includes both pages.
 
-The static build in `dist/site/index.html` includes the script and styles with a hash-based content security policy. The page has no app URL templates, draft parser, analytics or external assets. Links using the former prompt fragment are no longer supported.
+The domain resolver has a hash-based content security policy and no app URL templates, prompt parser, analytics or external assets. Review [what the domain resolver can see](privacy.md) before choosing a host.
 
-`npm test` captures launch attempts in Chrome without starting desktop apps. Browser popup policies, isolation headers and external protocol prompts can prevent automatic handoff. A launch request cannot prove that an app opened.
+`npm test` checks the round trip in Chrome. It intercepts launch requests without starting desktop apps.

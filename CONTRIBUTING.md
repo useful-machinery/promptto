@@ -10,7 +10,7 @@ npm ci
 npm run dev
 ```
 
-The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [preference picker](http://127.0.0.1:8001/). It builds the [resolver](docs/resolver.md) as a standalone page at `dist/site/index.html`. After editing the picker, run `npm run build` in another shell and refresh.
+The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [domain resolver](http://127.0.0.1:8001/). It builds the [domain resolver](docs/resolver.md) as a standalone page at `dist/site/index.html`. After editing the domain resolver, run `npm run build` in another shell and refresh.
 
 The demo server rebuilds the component on each request. Refresh the page to see your changes.
 
@@ -26,9 +26,9 @@ After installing dependencies, run `devenv test` from outside the shell for the 
 
 ## Check an app
 
-Use a throwaway prompt. Include a line break, a plus sign and a non-ASCII character. Try the second demo example with its context link. Check the received text, including the blank line before `Context: https://example.org/docs/setup`.
+Use a throwaway prompt. Include a line break, a plus sign and a non-ASCII character. Include a URL such as `https://example.org/?a=1&b=%20#ref` in the prompt and check that it arrives unchanged.
 
-Record the OS, browser, client version, date, longest encoded draft tested and how to reproduce the result. Check whether the app sends anything, fetches a reference, runs a tool or replaces work in progress. Try canceling, then editing and sending. Only the edited text should arrive, once.
+Record the OS, browser, client version, date, longest encoded draft tested and how to reproduce the result. Check whether the app sends anything, follows a link, runs a tool or replaces work in progress. Try canceling, then editing and sending. Only the edited text should arrive, once.
 
 The browser tests intercept launches. A passing test tells us which URL the browser tried to open. Only a test with the real app can tell us what it did. See [provider verification](docs/providers.md#verification).
 

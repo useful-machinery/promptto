@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>promptto</title>
+<p hidden>Use Back to return to your prompt.</p>
+<script>
+  const key = "promptto.pending";
+  const [token, result] = location.hash.slice(1).split(":");
+  const pending = JSON.parse(sessionStorage.getItem(key) || "null");
+  if (window === top && pending && pending.token === token && pending.result === undefined) {
+    sessionStorage.setItem(key, JSON.stringify({ ...pending, result }));
+    history.replaceState(null, "", location.pathname);
+    history.back();
+  }
+  window.addEventListener("pageshow", () => {
+    setTimeout(() => document.querySelector("p").hidden = false, 500);
+  });
+</script>

@@ -18,59 +18,52 @@ export function picker(value: string) {
     cache = createPreference(() => localStorage, "promptto.cache:" + url.href);
     caches.set(url.href, cache);
   }
-  return { url, cache, pilot: loopback(location.hostname) && loopback(url.hostname) };
+  return { url, cache };
 }
 
-type Result = ProviderId | "unavailable" | "cancelled";
+const key = "promptto.pending";
 
-// Only provider IDs cross this boundary. The publisher owns the draft and app URLs.
-export function requestProvider(url: URL, allowed: ProviderId[], selected: ProviderId | undefined,
-    signal: AbortSignal): Promise<Result> {
-  const opened = window.open("about:blank", "_blank", "popup,width=440,height=480");
-  if (!opened) return Promise.resolve("unavailable");
-  const popup = opened;
+// Bind the return to this exact page and draft without storing either as text.
+async function fingerprint(draft: string) {
+  const bytes = new TextEncoder().encode(location.href + "\0" + draft);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).join(".");
+}
 
-  return new Promise(resolve => {
-    let ready = false;
-    function finish(result: Result) {
-      window.clearInterval(timer);
-      window.removeEventListener("message", receive);
-      signal.removeEventListener("abort", cancel);
-      if (ready && !popup.closed) popup.postMessage("promptto:close", url.origin);
-      else if (!popup.closed) popup.close();
-      resolve(result);
-    }
-    function cancel() { finish("cancelled"); }
-    function receive(event: MessageEvent) {
-      if (event.source !== popup || event.origin !== url.origin) return;
-      const data = event.data;
-      if (data === "promptto:ready") {
-        ready = true;
-      } else if (data?.type === "promptto:choice" && allowed.includes(data.id) &&
-                 (!selected || data.id === selected)) {
-        finish(data.id);
-      }
-    }
-    const started = performance.now();
-    // The opener is detached, so initiate the handshake from the publisher.
-    const timer = window.setInterval(() => {
-      if (popup.closed) return finish(ready ? "cancelled" : "unavailable");
-      if (performance.now() - started > (ready ? 120000 : 5000)) {
-        return finish(ready ? "cancelled" : "unavailable");
-      }
-      if (!ready) popup.postMessage({ type: "promptto:pick", allowed, selected }, url.origin);
-    }, 100);
-    signal.addEventListener("abort", cancel);
-    window.addEventListener("message", receive);
-    try {
-      popup.opener = null;
-      const link = popup.document.createElement("a");
-      link.href = url.href;
-      link.referrerPolicy = "no-referrer";
-      popup.document.body.append(link);
-      link.click();
-    } catch {
-      finish("unavailable");
-    }
-  });
+export async function requestProvider(host: HTMLElement, url: URL, draft: string,
+    allowed: ProviderId[], selected: ProviderId | undefined, signal: AbortSignal, launched: boolean) {
+  if (window !== top || !crypto.subtle || !crypto.randomUUID) return false;
+  const token = crypto.randomUUID();
+  const index = Array.from(document.querySelectorAll("prompt-to")).indexOf(host);
+  if (index < 0) return false;
+  try {
+    const hash = await fingerprint(draft);
+    if (signal.aborted) return false;
+    sessionStorage.setItem(key, JSON.stringify({ token, index, hash, resolver: url.href,
+      allowed, selected, launched, expires: Date.now() + 60000 }));
+    const link = document.createElement("a");
+    link.referrerPolicy = "origin";
+    link.target = "_self";
+    link.href = url.href + "#" + new URLSearchParams({ token, apps: allowed.join(","), app: selected ?? "" });
+    link.click();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function returnedProvider(host: HTMLElement, url: URL, draft: string) {
+  try {
+    const pending = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (!pending || document.querySelectorAll("prompt-to")[pending.index] !== host) return;
+    sessionStorage.removeItem(key);
+    if (pending.launched) return;
+    if (pending.resolver !== url.href || pending.expires < Date.now() ||
+        pending.hash !== await fingerprint(draft)) return;
+    const { selected, result } = pending;
+    if (result === undefined) return { id: undefined, local: true, interrupted: true };
+    if (result && (!pending.allowed.includes(result) || (selected && result !== selected))) return;
+    return { id: result || selected, local: !result };
+  } catch {
+    return;
+  }
 }

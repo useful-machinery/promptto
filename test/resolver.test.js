@@ -3,219 +3,211 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium, webkit } from "playwright-core";
 
-const resolver = "http://127.0.0.1:8001/";
 const first = "http://127.0.0.1:8000/";
-const second = "http://localhost:8000/";
+const resolver = "http://127.0.0.1:8001/";
+const hosted = "https://resolver.test/";
 const bundle = readFileSync("dist/promptto.js", "utf8")
-  .replaceAll("window.location.assign(", "window.launches.push(");
-
+  .replaceAll("window.location.assign(", "window.recordLaunch(navigator.userActivation.isActive, ");
+const demo = readFileSync("demo/index.html", "utf8");
 const useWebKit = process.env.PROMPTTO_WEBKIT === "1";
-test("preference-only resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
+const button = (root, name) => root.getByRole("button", { name, exact: true });
+
+test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
   const browser = useWebKit ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   const context = await browser.newContext();
-  context.setDefaultTimeout(4000);
-  const visits = [];
-  const messages = [];
-  const copied = [];
-  await context.exposeBinding("recordCopy", (_, text) => copied.push(text));
-  await context.exposeBinding("recordRequest", (_, data) => messages.push(data));
-  await context.addInitScript(() => {
-    window.launches = [];
-    window.copies = [];
-    addEventListener("message", event => {
-      if (location.port === "8001") window.recordRequest(event.data);
-    });
-    Object.defineProperty(navigator, "clipboard", { value: {
-      async writeText(text) { window.copies.push(text); await window.recordCopy(text); }
-    } });
-  });
-  await context.route("**/*", route => {
-    const url = route.request().url();
-    if (url === resolver) {
-      visits.push(route.request().headers().referer);
-      return route.fulfill({ path: "dist/site/index.html" });
-    }
-    if ([first, second].includes(url)) return route.fulfill({ path: "demo/index.html" });
-    if ([first, second].some(site => url === site + "dist/promptto.js")) {
-      return route.fulfill({ contentType: "text/javascript", body: bundle });
-    }
-    return route.abort();
-  });
+  context.setDefaultTimeout(5000);
   const page = await context.newPage();
   const sample = page.locator("prompt-to").first();
   const other = page.locator("prompt-to").last();
-  const button = (root, name) => root.getByRole("button", { name, exact: true });
-  const launches = () => page.evaluate(() => window.launches);
-  async function menu(name) {
-    await sample.locator(".pt-toggle").click();
-    await button(sample, name).click();
-  }
-  async function waitForLaunch(count) {
-    await page.waitForFunction(n => window.launches.length >= n, count);
-  }
-  await page.goto(first);
-  await button(sample, "Open in app").waitFor();
-  assert.equal(visits.length, 0);
-  const draft = "C++ &provider=chatgpt #東京!";
-  await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
-  const opened = context.waitForEvent("page");
-  await button(other, "Open in app").click();
-  const popup = await opened;
-  await popup.getByText("Choose an app", { exact: true }).waitFor();
-  assert.equal(popup.url(), resolver);
-  assert.deepEqual(await popup.evaluate(() => [opener, document.referrer]), [null, ""]);
-  assert.equal((await popup.locator("body").innerText()).includes(draft), false);
-  assert.deepEqual(await launches(), []);
-  await button(popup, "Open in Cursor").click();
-  await waitForLaunch(1);
-  assert.deepEqual(await launches(), ["cursor://anysphere.cursor-deeplink/prompt?text=" +
-    encodeURIComponent(draft + "\n\nContext: https://example.org/docs/setup")]);
-  assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["cursor"]);
-  await button(sample, "Open in Cursor").click();
-  await waitForLaunch(2);
-  await page.reload();
-  await button(sample, "Open in Cursor").click();
-  await waitForLaunch(1);
-  await menu("Copy prompt");
-  assert.deepEqual(await page.evaluate(() => window.copies), ["Explain this project to me."]);
-  assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["cursor"]);
-  assert.equal(visits.length, 1);
-
-  await page.goto(second);
-  await button(sample, "Open in app").click();
-  await waitForLaunch(1);
-  assert.deepEqual(await launches(), ["cursor://anysphere.cursor-deeplink/prompt?text=Explain%20this%20project%20to%20me."]);
-  await menu("Open in ChatGPT");
-  await waitForLaunch(2);
-  await button(other, "Open in ChatGPT").click();
-  await waitForLaunch(3);
-  assert.match((await launches())[2], /^codex:/);
-  assert.deepEqual(visits, [undefined, undefined, undefined]);
-  assert.ok(messages.some(m => m.selected === "chatgpt"));
-  for (const request of messages) {
-    if (request === "promptto:close") continue;
-    assert.deepEqual(Object.keys(request).sort(), ["allowed", "selected", "type"]);
-    assert.equal(request.type, "promptto:pick");
-    assert.deepEqual(request.allowed, "chatgpt claude cursor devin-desktop v0 t3 scira perplexity grok aistudio devin".split(" "));
-    assert.ok(request.selected === undefined || request.selected === "chatgpt");
-  }
-
-  // Another publisher keeps its own last choice until the local cache is cleared.
-  await page.goto(first);
-  await button(sample, "Open in Cursor").waitFor();
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await button(sample, "Open in app").click();
-  await waitForLaunch(1);
-  assert.match((await launches())[0], /^codex:/);
-  await sample.evaluate(el => el.setAttribute("clients", "cursor"));
-  await button(sample, "Open in app").waitFor();
-  const limited = context.waitForEvent("page");
-  await button(sample, "Open in app").click();
-  const picker = await limited;
-  await button(picker, "Open in Cursor").waitFor();
-  assert.equal(await picker.getByRole("button").count(), 1);
-  await picker.close();
-  assert.equal((await launches()).length, 1);
-  await sample.evaluate(el => el.setAttribute("clients", ""));
-  await button(sample, "Copy prompt").waitFor();
-
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  const pending = context.waitForEvent("page");
-  await other.evaluate(el => el.setAttribute("clients", "cursor"));
-  await button(other, "Open in app").click();
-  const waiting = await pending;
-  await button(waiting, "Open in Cursor").waitFor();
-  await page.evaluate(() => {
-    // An unrelated window cannot supply a choice even with a matching origin string.
-    dispatchEvent(new MessageEvent("message", { origin: "http://127.0.0.1:8001", source: window,
-      data: { type: "promptto:choice", id: "cursor" } }));
+  const visits = [];
+  const launches = [];
+  const active = [];
+  const copies = [];
+  const web = [];
+  const requests = [];
+  let changed = false;
+  let pages = 0;
+  context.on("page", () => pages++);
+  await context.exposeBinding("recordLaunch", (_, click, url) => { active.push(click); launches.push(url); });
+  await context.exposeBinding("recordCopy", (_, text) => copies.push(text));
+  await context.exposeBinding("recordVisit", (_, info) => visits.push(info));
+  await context.addInitScript(() => {
+    if (window === top && (location.port === "8001" || location.hostname === "resolver.test")) {
+      window.recordVisit([location.href, document.referrer]);
+    }
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: window.recordCopy } });
   });
-  await other.locator("textarea").evaluate(el => el.value = "Changed while choosing");
-  const closed = waiting.waitForEvent("close");
-  await button(waiting, "Open in Cursor").click();
-  await closed;
-  assert.deepEqual(await launches(), []);
-  assert.equal(await page.evaluate(() => localStorage.length), 0);
-
+  await context.route("**/*", route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if ([resolver, hosted].includes(url.origin + "/")) {
+      requests.push([request.url(), request.headers().referer]);
+      return route.fulfill({ path: "dist/site/index.html" });
+    }
+    if (url.pathname === "/promptto-return.html") return route.fulfill({ path: "dist/promptto-return.html" });
+    if (url.pathname === "/dist/promptto.js") return route.fulfill({ contentType: "text/javascript", body: bundle });
+    if (url.origin === "https://v0.app") {
+      web.push([url.href, request.headers().referer]);
+      return route.fulfill({ contentType: "text/html", body: "<title>Intercepted</title>" });
+    }
+    if (url.origin + "/" === first) return route.fulfill({ contentType: "text/html", body: demo });
+    if (url.hostname.endsWith(".test")) {
+      const clients = url.pathname === "/limited" ? 'clients="cursor"' : "";
+      return route.fulfill({ contentType: "text/html", body:
+        '<script type="module" src="/dist/promptto.js"></script><prompt-to resolver="' + hosted +
+        '" ' + clients + '>' + (changed ? "Changed" : "Hello") + '</prompt-to>' });
+    }
+    return route.abort();
+  });
+  async function menu(name, root = sample) {
+    await root.locator(".pt-toggle").click();
+    await button(root, name).click();
+  }
+  async function launched(action, expected, sync = false) {
+    const count = launches.length;
+    const original = page.url();
+    const returning = sync && page.waitForEvent("framenavigated", f => f.url().includes("promptto-return.html"));
+    await action();
+    if (returning) {
+      await returning;
+      await page.waitForURL(original);
+      await page.waitForFunction(() => !sessionStorage.getItem("promptto.pending"));
+    } else {
+      await page.waitForFunction(() => document.querySelector('[role="status"]:not(:empty)'));
+    }
+    assert.deepEqual(launches.slice(count), [expected]);
+    if (sync) assert.equal(active[count], true, "desktop choice must launch during the click");
+  }
+  const url = first + "?private=yes#section";
+  const draft = "Walk me through setting up this project.";
+  const cursor = "cursor://anysphere.cursor-deeplink/prompt?text=";
+  const claude = "claude://claude.ai/new?q=";
+  await page.goto("https://previous.test/");
+  await page.goto(url);
+  assert.equal(visits.length, 0);
+  await button(other, "Open in app").click();
+  await button(other, "Open in Cursor").waitFor();
+  assert.equal(page.url(), url);
+  assert.equal(visits.length, 1);
+  assert.equal(await other.locator(".pt-main").getAttribute("aria-expanded"), "true");
+  assert.deepEqual(launches, []);
+  await launched(() => button(other, "Open in Cursor").click(), cursor + encodeURIComponent(draft), true);
+  assert.equal(page.url(), url);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("promptto.pending")), null);
+  assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["cursor"]);
+  assert.deepEqual(requests, [[resolver, first], [resolver, first]]);
+  for (const [href, referrer] of visits) {
+    const params = new URLSearchParams(new URL(href).hash.slice(1));
+    assert.equal(referrer, first);
+    assert.deepEqual([...params.keys()], ["token", "apps", "app"]);
+    assert.match(params.get("token"), /^[a-f0-9-]{36}$/);
+    assert.ok(!decodeURIComponent(href).includes(draft));
+    assert.ok(!href.includes("private"));
+  }
   await page.reload();
-  await button(sample, "Open in app").click();
-  await waitForLaunch(1);
-  await button(sample, "Open in Cursor").waitFor();
+  await launched(() => button(sample, "Open in Cursor").click(), cursor + "Explain%20this%20project%20to%20me.");
+  await menu("Copy prompt");
+  assert.deepEqual(copies, ["Explain this project to me."]);
+  assert.equal(visits.length, 2);
+  await page.goBack();
+  assert.equal(page.url(), "https://previous.test/");
+
+  await page.goto(first);
   await page.evaluate(() => localStorage.setItem("unrelated", "keep"));
   await button(page, "Reset preferences").click();
   await page.getByText("Preferences reset.", { exact: true }).waitFor();
-  await button(sample, "Open in app").waitFor();
-  await button(other, "Open in app").waitFor();
   assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["keep"]);
-  assert.equal((await launches()).length, 1);
-  await page.reload();
-  const fresh = context.waitForEvent("page");
+  await page.locator("summary").click();
+  await page.locator("#clients").fill("chatgpt cursor");
+  await button(other, "Open in app").click();
+  await button(other, "Open in ChatGPT").waitFor();
+  assert.deepEqual(await other.locator(".pt-panel button").allTextContents(),
+    ["Open in ChatGPT", "Open in Cursor", "Copy prompt"]);
+  await page.keyboard.press("Escape");
+  assert.ok(await other.locator(".pt-main").evaluate(el => el.matches(":focus")));
+
+  // First ChatGPT click launches before navigation, then the return only saves.
+  await launched(() => menu("Open in ChatGPT"), "codex://threads/new?prompt=Explain%20this%20project%20to%20me.", true);
+  await launched(() => button(other, "Open in ChatGPT").click(), "codex://threads/new?prompt=" + encodeURIComponent(draft));
+  assert.equal(active.at(-1), true);
+
+  // Explicit choices skip the read. A new publisher can use the shared default.
+  // WebKit can initialize a document twice for one cross-site navigation.
+  const trips = () => new Set(visits.map(([url]) => url)).size;
+  const before = trips();
+  await page.goto("https://one.test/docs?secret=1#anchor");
+  await launched(() => menu("Open in Claude"), claude + "Hello", true);
+  assert.equal(trips(), before + 1);
+  assert.equal(visits.at(-1)[1], "https://one.test/");
+  await page.goto("https://two.test/");
+  await launched(() => button(sample, "Open in app").click(), claude + "Hello");
+  await launched(() => menu("Open in Cursor"), cursor + "Hello", true);
+  await page.goto("https://one.test/limited");
+  await launched(() => button(sample, "Open in app").click(), cursor + "Hello");
+  await page.goto("https://three.test/");
+  await launched(() => menu("Open in Claude"), claude + "Hello", true);
+  await page.goto("https://four.test/limited");
   await button(sample, "Open in app").click();
-  const freshPicker = await fresh;
-  await button(freshPicker, "Open in ChatGPT").waitFor();
-  await button(freshPicker, "Open in Claude").waitFor();
-  assert.equal(await freshPicker.getByRole("button").count(), 11);
-  assert.equal(await freshPicker.locator("body").evaluate(el => getComputedStyle(el).display), "grid");
-  assert.ok(await freshPicker.locator("main").evaluate(el => el.offsetWidth <= 448));
-  await button(freshPicker, "Open in Cursor").waitFor();
-  assert.deepEqual(await launches(), []);
-  await button(freshPicker, "Open in ChatGPT").click();
-  await waitForLaunch(1);
-  await button(sample, "Open in ChatGPT").click();
-  await waitForLaunch(2);
-  await menu("Open in Claude");
-  await waitForLaunch(3);
-  await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
-  await button(other, "Open in Claude").click();
-  await waitForLaunch(4);
-  const gpt = "codex://threads/new?prompt=Explain%20this%20project%20to%20me.";
-  assert.deepEqual(await launches(), [gpt, gpt, "claude://new?surface=chat&q=Explain%20this%20project%20to%20me.",
-    "claude://new?surface=chat&q=" + encodeURIComponent(draft + "\n\nContext: https://example.org/docs/setup")]);
+  await button(sample, "Open in Cursor").waitFor();
+  assert.deepEqual(await sample.locator(".pt-panel button").allTextContents(), ["Open in Cursor", "Copy prompt"]);
 
-  await sample.locator(".pt-toggle").click();
-  await button(sample, "Open in Devin Desktop").click();
-  await waitForLaunch(5);
-  assert.equal((await launches())[4], "devin://cascade?prompt=Explain%20this%20project%20to%20me.");
-
-  // Serve a local stand-in for the provider and return to the demo after each launch.
-  const links = [];
-  await page.route("https://v0.app/**", async route => {
-    links.push([route.request().url(), route.request().headers().referer]);
-    await route.fulfill({ contentType: "text/html", body: "<title>Intercepted</title>" });
-  });
-  async function openWeb(name, root, expected) {
-    const response = page.waitForURL("https://v0.app/**");
-    await button(root, name).click();
-    await response;
-    assert.deepEqual(links.at(-1), ["https://v0.app/?q=" + encodeURIComponent(expected), undefined]);
-    await page.goto(first);
-  }
+  // The pending selection must never launch a different prompt on return.
+  const count = launches.length;
+  await page.goto("https://five.test/");
+  await context.route(hosted, route => { changed = true; return route.fallback(); }, { times: 1 });
   await menu("More apps");
-  await openWeb("Open in v0", sample, "Explain this project to me.");
-  await other.locator("textarea").evaluate((el, value) => el.value = value, draft);
-  await openWeb("Open in v0", other, draft + "\n\nContext: https://example.org/docs/setup");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await openWeb("Open in app", sample, "Explain this project to me.");
-  await button(sample, "Open in v0").waitFor();
-  assert.equal(links.length, 3);
-  assert.deepEqual(copied, ["Explain this project to me."]);
-  assert.deepEqual(await launches(), []);
+  await button(sample, "Open in v0").click();
+  await page.getByText("Changed", { exact: false }).first().waitFor();
+  await page.waitForFunction(() => !sessionStorage.getItem("promptto.pending"));
+  assert.equal(launches.length, count);
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+  changed = false;
 
-  await page.addInitScript(() => {
-    Object.defineProperty(window, "localStorage", { get() { throw Error("denied"); } });
-    window.open = () => null;
-  });
-  await page.reload();
+  // Overflow choices and remembered web apps use a referrer-free link.
+  await page.goto("https://six.test/");
+  await menu("More apps");
+  await button(sample, "Open in v0").click();
+  await page.waitForURL("https://v0.app/**");
+  await page.goto("https://seven.test/");
   await button(sample, "Open in app").click();
-  await sample.getByText(/picker unavailable/).waitFor();
-  assert.deepEqual(await launches(), []);
-  await menu("Open in Cursor");
-  await waitForLaunch(1);
-  await button(other, "Open in Cursor").click();
-  await waitForLaunch(2);
-  assert.equal(visits.length, 13);
+  await page.waitForURL("https://v0.app/**");
+  assert.deepEqual(web, Array(2).fill(["https://v0.app/?q=Hello", undefined]));
+
+  // A return cannot override an explicit choice, even with another allowed app.
+  await page.goto("https://mismatch.test/");
+  await context.route("https://mismatch.test/promptto-return.html", route =>
+    route.fulfill({ contentType: "text/html", body: readFileSync("dist/promptto-return.html", "utf8")
+      .replace("...pending, result", '...pending, result: "claude"') }));
+  const returned = page.waitForEvent("framenavigated", frame => frame.url().includes("promptto-return.html"));
+  await menu("More apps");
+  await button(sample, "Open in v0").click();
+  await returned;
+  await page.waitForURL("https://mismatch.test/");
+  await page.waitForFunction(() => !sessionStorage.getItem("promptto.pending"));
+  assert.equal(launches.length, count);
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+
+  // Back from a failed resolver must leave a usable local menu.
+  await page.goto("https://offline.test/");
+  await context.route(hosted, route => route.fulfill({ contentType: "text/html",
+    body: "<script>history.back()</script>" }), { times: 1 });
+  await button(sample, "Open in app").click();
+  await button(sample, "Open in Cursor").waitFor();
+  const interrupted = trips();
+  await launched(() => button(sample, "Open in Cursor").click(), cursor + "Hello");
+  assert.equal(trips(), interrupted);
+
+  const previous = visits.length;
+  await page.addInitScript(() => {
+    for (const key of ["sessionStorage", "localStorage"]) {
+      Object.defineProperty(window, key, { get() { throw Error("denied"); } });
+    }
+  });
+  await page.goto("https://eight.test/");
+  await button(sample, "Open in app").click();
+  await launched(() => button(sample, "Open in Cursor").click(), cursor + "Hello");
+  await launched(() => button(sample, "Open in Cursor").click(), cursor + "Hello");
+  assert.equal(visits.length, previous);
+  assert.equal(pages, 0);
 });

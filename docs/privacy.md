@@ -2,22 +2,50 @@
 
 Suppose you pick Claude to open “Explain this project to me.”
 
-- **The publisher** already has the prompt. It learns that you chose Claude and can save `claude` in local storage.
-- **The optional picker** can save `claude` on its own origin. The component sends app IDs to the picker. It never sends the prompt, the context URL or the link that opens Claude.
-- **Claude** gets the draft when the browser hands the link to the app. What happens next depends on the app.
+- **The publisher** is the site where you found the prompt. It already has the text, learns that you chose Claude and can save `claude` in your browser’s local storage for that site.
+- **The [domain resolver](resolver.md)** is an optional page that remembers your preferred app across sites. The component sends it app IDs and a one-time token. It never sends the prompt or the link that opens Claude.
+- **The Claude app** gets the draft when your browser opens the link in Claude. What happens next depends on the app.
 
-## Choosing a picker
+## How the data flows
 
-The component waits until you ask to open an app before contacting the picker. The picker sees the site’s origin and a list of eligible app IDs. Its host receives the usual request metadata.
+Site A and Site B use the same domain resolver. They share your choice of app. Each site sends its own prompt directly to Claude.
 
-Choose a picker you trust. On a first visit it could return any app on the list. If you explicitly choose an app from the dropdown, the component accepts only that ID. Host the picker on a dedicated origin and leave out third-party scripts.
+```mermaid
+sequenceDiagram
+    participant A as Site A
+    participant R as Domain resolver
+    participant B as Site B
+    participant C as Claude
 
-A site can [host its own picker](resolver.md) or leave it out. Sites share a preference only if they use the same picker in the same browser profile and storage is available. A site with a cached choice skips the lookup. Changing your choice elsewhere won’t update that cache.
+    Note over A: You click Open in app
+    A->>R: Available app IDs
+    R-->>A: No saved choice
+    Note over A: You choose Claude from Site A’s dropdown
+    Note over A: Caches claude locally
+    A->>C: Site A’s prompt
+    A->>R: Available app IDs and your choice
+    Note over R: Saves only the app ID (claude)
+    R-->>A: Returns to Site A
+
+    Note over B: You click Open in app
+    B->>R: Available app IDs
+    R-->>B: claude
+    Note over B: Caches claude locally
+    B->>C: Site B’s prompt
+```
+
+## Domain resolvers
+
+The component contacts the domain resolver only when you ask to open an app. The domain resolver sees the publisher’s origin, a one-time token, the list of available apps and any app you picked. Its host receives the usual request metadata (e.g., your IP address and your browser’s user agent).
+
+The [same-tab return](resolver.md#how-does-the-browser-get-back) uses the publisher’s session storage. A fingerprint of the page URL and prompt stays on the publisher’s origin so the component can detect a change before launching an app.
+
+Sites can share a preference only when they use the same domain resolver in the same browser profile and storage is available. A site with a cached choice skips the lookup. Changing your choice elsewhere won’t update that cache.
 
 ## Opening a prompt
 
-A [web link](providers.md#web-apps) puts the prompt and any context in the destination URL. The provider can log it, the browser can save it in history, and the app may submit it immediately. This also applies when you click a remembered app.
+A [web link](providers.md#web-apps) puts the prompt in the destination URL. The provider can log it, the browser can save it in history, and the app may submit it immediately. This also applies when you click a remembered app.
 
 **Copy prompt** writes to the clipboard without opening an app. If a desktop link fails, the component won’t silently send the prompt to a web app.
 
-The [proposed scheme](protocol/specification.md) has a stricter rule. A handler must let you edit or discard the draft before sending. It needs separate permission to fetch a context URL.
+The [proposed scheme](protocol/specification.md) has a stricter rule. A handler must let you edit or discard the draft before sending.

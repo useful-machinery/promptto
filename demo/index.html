@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>promptto · Assistant picker</title>
+<title>promptto · Open in app</title>
 <script type="module" src="./dist/promptto.js"></script>
 <style>
   body {
@@ -22,7 +22,6 @@
     display: block; box-sizing: border-box; width: 100%; font: inherit; color: inherit;
     border: none; padding: 0; resize: vertical; field-sizing: content;
   }
-  a { display: inline-block; margin-top: .3rem; font-size: .9rem; color: #15695a; overflow-wrap: anywhere; text-underline-offset: .2em }
   header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem }
   #reset { font: 500 .85rem system-ui; color: #176356; background: #f6f7f1; border: 1px solid #adc5bd; border-radius: .6rem; padding: .6em .85em; cursor: pointer }
   #reset:hover { background: #e6eee9 }
@@ -44,13 +43,12 @@
     </span>
   </header>
   <span id="reset-status" role="status"></span>
-  <p id="hint">Use ▾ to choose an assistant. This demo simulates app launches.</p>
+  <p id="hint">Click Open in app to get started. Use ▾ to switch apps or copy the prompt. Web links include the prompt and may submit it immediately.</p>
   <h2>Plain text</h2>
-  <prompt-to preview>Explain this project to me.</prompt-to>
-  <h2>With a reference</h2>
-  <prompt-to preview clients="chatgpt claude cursor devin-desktop v0 t3 scira perplexity grok aistudio devin">
+  <prompt-to>Explain this project to me.</prompt-to>
+  <h2>Read-only textarea</h2>
+  <prompt-to id="textarea-example">
     <textarea readonly aria-label="Prompt">Walk me through setting up this project.</textarea>
-    <a data-context href="https://example.org/docs/setup">https://example.org/docs/setup</a>
   </prompt-to>
   <section id="registry" hidden>
     <details><summary>Publisher settings</summary>
@@ -59,12 +57,11 @@
     <label for="clients">Allowed providers (<code>clients</code>)</label><br>
     <input id="clients" spellcheck="false" autocomplete="off">
     <output for="clients"></output>
-    <p>Production links require verified client support.</p>
     </details>
   </section>
 </main>
 <script type="module">
-  const example = document.querySelector("prompt-to[clients]");
+  const example = document.querySelector("#textarea-example");
   const panel = document.querySelector("#registry");
   const field = panel.querySelector("input");
   const resolver = "http://127.0.0.1:8001/";
@@ -119,28 +116,19 @@
   if (customElements.get("prompt-to")) {
     const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
     if (local && location.port === "8000") {
-      document.querySelector("#hint").textContent =
-        "Choose an app with ▾. Web links include the prompt and may submit it immediately.";
       for (const sample of document.querySelectorAll("prompt-to")) {
-        sample.removeAttribute("preview");
         sample.setAttribute("resolver", resolver);
       }
-      // The two demo ports share a site, so the frame uses the picker’s normal storage.
+      // The two demo ports share a site, so the frame uses the domain resolver’s normal storage.
       if (location.origin === "http://127.0.0.1:8000") enableReset();
-    } else if (local) {
-      document.querySelector("#hint").textContent =
-        "Use ▾ to choose an assistant. ChatGPT uses a real app link. Other apps are simulated.";
-      for (const sample of document.querySelectorAll("prompt-to[preview]")) {
-        sample.addEventListener("promptto-preview", event => {
-          const { id, draft } = event.detail;
-          if (id !== "chatgpt") return;
-          event.preventDefault();
-          window.location.assign("codex://threads/new?prompt=" + encodeURIComponent(draft));
-        });
-      }
     }
-    field.value = example.getAttribute("clients");
-    field.addEventListener("input", render);
+    field.value = example.providers.map(p => p.id).join(" ");
+    // A same-tab resolver visit can reload the demo.
+    try { field.value = sessionStorage.getItem("promptto.demo.clients") ?? field.value; } catch {}
+    field.addEventListener("input", () => {
+      try { sessionStorage.setItem("promptto.demo.clients", field.value); } catch {}
+      render();
+    });
     render();
     panel.hidden = false;
   }

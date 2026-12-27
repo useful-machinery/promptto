@@ -6,6 +6,13 @@ const adapters = [
   { id: "claude", name: "Claude" },
   { id: "cursor", name: "Cursor" },
   { id: "devin-desktop", name: "Devin Desktop" },
+  { id: "antigravity", name: "Antigravity" },
+  { id: "claude-code", name: "Claude Code" },
+  { id: "claude-cowork", name: "Claude Cowork" },
+  { id: "copilot", name: "GitHub Copilot" },
+  { id: "goose", name: "Goose" },
+  { id: "vscode", name: "VS Code" },
+  { id: "zed", name: "Zed" },
 
   { id: "v0", name: "v0" },
   { id: "t3", name: "T3 Chat" },
@@ -21,9 +28,16 @@ export type ProviderId = typeof adapters[number]["id"];
 const prefixes: Record<ProviderId, string> = {
   // ChatGPT desktop retains the codex:// scheme for compatibility.
   chatgpt: "codex://threads/new?prompt=",
-  claude: "claude://new?surface=chat&q=",
+  claude: "claude://claude.ai/new?q=",
   cursor: "cursor://anysphere.cursor-deeplink/prompt?text=",
   "devin-desktop": "devin://cascade?prompt=",
+  "antigravity": "antigravity://open?prompt=",
+  "claude-code": "claude://code/new?q=",
+  "claude-cowork": "claude://cowork/new?q=",
+  "copilot": "ghapp://session/new?prompt=",
+  "goose": "goose://new-session?prompt=",
+  "vscode": "vscode://GitHub.Copilot-Chat/chat?prompt=",
+  "zed": "zed://agent?prompt=",
   v0: "https://v0.app/?q=",
   t3: "https://t3.chat/new?q=",
   scira: "https://scira.ai/?q=",
@@ -32,22 +46,6 @@ const prefixes: Record<ProviderId, string> = {
   aistudio: "https://aistudio.google.com/prompts/new_chat?prompt=",
   devin: "https://app.devin.ai/?prompt=",
 };
-
-export type Target = {
-  os: "macos" | "windows" | "linux";
-  browser: string;
-  clientVersion: string;
-};
-
-export type Verification = Target & {
-  id: ProviderId;
-  testedOn: string;
-  evidence: string;
-  maxEncodedLength: number;
-};
-
-// Add a row only after the real client passes the acceptance suite.
-const verified: readonly Verification[] = [];
 
 export function listProviders(clients?: string | null) {
   const ids = clients == null ? adapters.map(a => a.id) : clients.split(/\s+/);
@@ -60,40 +58,23 @@ export function listProviders(clients?: string | null) {
 export type HandoffRequest = {
   id: string;
   clients?: string | null;
-  target?: Target;
   text: string;
-  context?: string;
 };
 
-// Internal test seam. The core entry point always uses the bundled evidence.
-export function resolveVerified(request: HandoffRequest, records: readonly Verification[]) {
-  const { id, clients, target, text, context, ...extra } = request;
-  if (Object.keys(extra).length) throw new Error("Unsupported handoff option.");
-  const draft = formatDraft(text, context);
-  const adapter = adapters.find(a => a.id === id);
-  if (!adapter || !listProviders(clients).some(p => p.id === id)) return undefined;
-  if (!target || !target.browser || !target.clientVersion) return undefined;
-  const row = records.find(r => r.id === id && r.os === target.os &&
-    r.browser === target.browser && r.clientVersion === target.clientVersion);
-  if (!row || !Number.isSafeInteger(row.maxEncodedLength) || row.maxEncodedLength <= 0) return undefined;
-
-  // Conservatively keep command lines and mentions on the clipboard path.
-  if (/^\s*\/|@/m.test(draft) || draft.length > row.maxEncodedLength) return undefined;
+// Build links locally from the registry. Never accept a destination from the picker.
+export function linksForDraft(draft: string, clients?: string | null) {
+  if (/^\s*\/|@/m.test(draft) || draft.length > 4096) return [];
   const encoded = encodeURIComponent(draft);
-  return encoded.length <= row.maxEncodedLength ? prefixes[adapter.id] + encoded : undefined;
+  if (encoded.length > 4096) return [];
+  return listProviders(clients).flatMap(p => {
+    // VS Code decodes the URI query before Copilot Chat parses its parameters.
+    const value = p.id === "vscode" ? encodeURIComponent(encoded) : encoded;
+    return value.length > 4096 ? [] : [{ ...p, url: prefixes[p.id] + value }];
+  });
 }
 
 export function resolveHandoff(request: HandoffRequest) {
-  return resolveVerified(request, verified);
-}
-
-function canPreview(draft: string) {
-  return draft.length <= 4096 && !/^\s*\/|@/m.test(draft) && encodeURIComponent(draft).length <= 4096;
-}
-
-// Local resolver pilot only. Never use a publisher-supplied destination.
-export function previewLink(id: ProviderId, draft: string) {
-  const adapter = adapters.find(a => a.id === id);
-  if (!adapter || !canPreview(draft)) return undefined;
-  return prefixes[id] + encodeURIComponent(draft);
+  const { id, clients, text, ...extra } = request;
+  if (Object.keys(extra).length) throw new Error("Unsupported handoff option.");
+  return linksForDraft(formatDraft(text), clients).find(p => p.id === id)?.url;
 }
