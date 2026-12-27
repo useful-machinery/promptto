@@ -24,9 +24,9 @@ Status: Provisional
 
 Applications/protocols that use this scheme name:
   Proposed for documentation tools, link generators and interactive
-  AI assistant clients. The URI describes a new editable user draft
-  with an optional HTTPS reference. The reader selects a handler
-  and explicitly approves submission. Native deployment is pending.
+  AI assistant clients. The URI describes a new editable user draft.
+  The reader selects a handler and explicitly approves submission.
+  Native deployment is pending.
 
 Contact:
   [Public contact name and email]
@@ -35,6 +35,6 @@ Change controller:
   [Responsible person or organization and public contact email]
 
 References:
-  [Author], "The promptto URI scheme", working draft 0.1,
+  [Author], "The promptto URI scheme", working draft 0.2,
   21 December 2026, [stable URL to the scheme specification].
 ```

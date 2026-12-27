@@ -4,7 +4,7 @@
 
 ## Can we adopt an existing proposal?
 
-Our minimum operation is to carry the whole draft in the link, preserve its text and optional reference, and leave submission to the reader. A handler must be able to construct the draft without fetching a manifest or contacting a publisher.
+Our minimum operation is to carry the whole draft in the link, preserve its text, and leave submission to the reader. A handler must be able to construct the draft without fetching a manifest or contacting a publisher.
 
 | Candidate | What it identifies or carries | Fit |
 | --- | --- | --- |
@@ -17,6 +17,6 @@ The [IANA registry](https://www.iana.org/assignments/uri-schemes/) checked on 21
 
 ### Question for AIL and URI reviewers
 
-> Would you support a self-contained draft alongside the hosted-manifest form? Our use case is a publisher embedding an exact prompt and optional HTTPS reference in a README. The handler must be able to populate the composer offline, preserve the text, leave the reference unfetched and wait for an explicit Send. Is there an existing or pending scheme we should implement or extend?
+> Would you support a self-contained draft alongside the hosted-manifest form? Our use case is a publisher embedding an exact prompt in a README. The handler must be able to populate the composer offline, preserve the text, and wait for an explicit Send. Is there an existing or pending scheme we should implement or extend?
 
 Offer the [test cases](fixtures.json) for comparison. If a shared design satisfies these requirements, adopt its spelling and retire this candidate. Do not ship a private interpretation of `ail:`.

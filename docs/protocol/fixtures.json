@@ -3,93 +3,48 @@
     {
       "name": "simple",
       "uri": "promptto:?prompt=Explain%20this%20project",
-      "fields": {
-        "prompt": "Explain this project"
-      },
       "canonical": "promptto:?prompt=Explain%20this%20project",
       "draft": "Explain this project"
     },
     {
-      "name": "reference",
-      "uri": "promptto:?prompt=How%20do%20I%20install%20C%2B%2B%3F&context=https%3A%2F%2Fexample.org%2Fsetup",
-      "fields": {
-        "prompt": "How do I install C++?",
-        "context": "https://example.org/setup"
-      },
-      "canonical": "promptto:?prompt=How%20do%20I%20install%20C%2B%2B%3F&context=https%3A%2F%2Fexample.org%2Fsetup",
-      "draft": "How do I install C++?\n\nContext: https://example.org/setup"
-    },
-    {
       "name": "nested escapes",
-      "uri": "promptto:?prompt=C%2B%2B%20%26%2050%25%20%231%0A%E6%9D%B1%E4%BA%AC%20%F0%9F%9A%80&context=https%3A%2F%2Fexample.org%2F%3Fa%3D1%26b%3D%2520%23ref",
-      "fields": {
-        "prompt": "C++ & 50% #1\n東京 🚀",
-        "context": "https://example.org/?a=1&b=%20#ref"
-      },
-      "canonical": "promptto:?prompt=C%2B%2B%20%26%2050%25%20%231%0A%E6%9D%B1%E4%BA%AC%20%F0%9F%9A%80&context=https%3A%2F%2Fexample.org%2F%3Fa%3D1%26b%3D%2520%23ref",
-      "draft": "C++ & 50% #1\n東京 🚀\n\nContext: https://example.org/?a=1&b=%20#ref"
+      "uri": "promptto:?prompt=C%2B%2B%20%26%2050%25%20%231%0A%E6%9D%B1%E4%BA%AC%20%F0%9F%9A%80%0A%0Ahttps%3A%2F%2Fexample.org%2F%3Fa%3D1%26b%3D%2520%23ref",
+      "canonical": "promptto:?prompt=C%2B%2B%20%26%2050%25%20%231%0A%E6%9D%B1%E4%BA%AC%20%F0%9F%9A%80%0A%0Ahttps%3A%2F%2Fexample.org%2F%3Fa%3D1%26b%3D%2520%23ref",
+      "draft": "C++ & 50% #1\n東京 🚀\n\nhttps://example.org/?a=1&b=%20#ref"
     },
     {
       "name": "literal plus and encoded text",
       "uri": "promptto:?prompt=C++%20%2520%20%26send%3d1",
-      "fields": {
-        "prompt": "C++ %20 &send=1"
-      },
       "canonical": "promptto:?prompt=C%2B%2B%20%2520%20%26send%3D1",
       "draft": "C++ %20 &send=1"
     },
     {
       "name": "line endings",
       "uri": "promptto:?prompt=%20%20a%0D%0Ab%0D%20",
-      "fields": {
-        "prompt": "  a\nb\n "
-      },
       "canonical": "promptto:?prompt=%20%20a%0Ab%0A%20",
       "draft": "  a\nb\n "
     },
     {
-      "name": "field order",
-      "uri": "promptto:?context=HTTPS%3a%2f%2fExample.org&prompt=%61",
-      "fields": {
-        "prompt": "a",
-        "context": "HTTPS://Example.org"
-      },
-      "canonical": "promptto:?prompt=a&context=HTTPS%3A%2F%2FExample.org",
-      "draft": "a\n\nContext: HTTPS://Example.org"
-    },
-    {
       "name": "combining character",
       "uri": "promptto:?prompt=e%CC%81",
-      "fields": {
-        "prompt": "é"
-      },
       "canonical": "promptto:?prompt=e%CC%81",
       "draft": "é"
     },
     {
       "name": "command-like content",
       "uri": "promptto:?prompt=%2Frun%20%40plugin",
-      "fields": {
-        "prompt": "/run @plugin"
-      },
       "canonical": "promptto:?prompt=%2Frun%20%40plugin",
       "draft": "/run @plugin"
     },
     {
       "name": "punctuation",
       "uri": "promptto:?prompt=%21%27%28%29%2A-._~",
-      "fields": {
-        "prompt": "!'()*-._~"
-      },
       "canonical": "promptto:?prompt=%21%27%28%29%2A-._~",
       "draft": "!'()*-._~"
     },
     {
       "name": "case-insensitive scheme",
       "uri": "PrOmPtTo:?prompt=Explain%20this%20project",
-      "fields": {
-        "prompt": "Explain this project"
-      },
       "canonical": "promptto:?prompt=Explain%20this%20project",
       "draft": "Explain this project"
     }
@@ -109,12 +64,6 @@
     "promptto:?prompt=a=b",
     "promptto:?prompt=a&send=1",
     "promptto:?prompt=a&prompt=b",
-    "promptto:?context=https%3A%2F%2Fexample.org",
-    "promptto:?prompt=a&context=",
-    "promptto:?prompt=a&context=%2Fdocs",
-    "promptto:?prompt=a&context=http%3A%2F%2Fexample.org",
-    "promptto:?prompt=a&context=https%3A%2F%2Fuser%40example.org",
-    "promptto:?prompt=a&context=https%3A%2F%2Fa.example&context=https%3A%2F%2Fb.example",
     "promptto://host?prompt=x",
     "promptto:x?prompt=y",
     "promptto:?prompt=x#y",
