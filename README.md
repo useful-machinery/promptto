@@ -2,7 +2,7 @@
 
 **Like `mailto:`, but for prompts.**
 
-[Try the demo](https://promptto.useful-machi-1515.chatgpt.site/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/protocol/specification.md)
+[Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/protocol/specification.md)
 
 ![In the local demo, a reader chooses Claude from the Open in app menu. The next prompt already says Open in Claude.](docs/assets/demo.gif)
 
@@ -28,17 +28,21 @@ This repo is a bridge. It gets us most of the way there with a few tradeoffs.
 
 ## Getting started
 
-The [demo](https://promptto.useful-machi-1515.chatgpt.site/) remembers your choice on that site. [Run it locally](#development) to try the domain resolver.
+Use our [domain resolver](docs/resolver.md) at [promptto.link](https://promptto.link/) so readers can use the app they’ve already picked on another site.
 
-To build the component, run `npm ci` and `npm run build` from the root of this repo. The build produces a single file, `dist/promptto.js`. Serve it wherever you keep your JavaScript and use its URL in the script tag. This example puts it alongside the HTML page.
+Download both files from the [project page](https://promptto.link/#install) or run `npm ci` and `npm run build` to get them in `dist/`. Put `promptto.js` alongside your page and serve `promptto-return.html` at the root of your site.
 
 ```html
 <script type="module" src="./promptto.js"></script>
 
-<prompt-to>Explain this project to me.</prompt-to>
+<prompt-to resolver="https://promptto.link/">
+  Explain this project to me.
+</prompt-to>
 ```
 
-Click **Open in app** to pick an app from the dropdown. Pick Claude and the next button says **Open in Claude**. Use ▾ to switch apps or copy the prompt without changing your choice. If no apps are eligible, the button says **Copy prompt**.
+Click **Open in app** to use your preferred app. If there’s no match, choose one from the dropdown. Pick Claude and the next button says **Open in Claude**. Use ▾ to switch apps or copy the prompt without changing your choice. If no apps are eligible, the button says **Copy prompt**.
+
+To remember the choice only on your site, omit `resolver` and skip the return page.
 
 If JavaScript is unavailable, you can still select and copy the text normally.
 
@@ -99,7 +103,7 @@ npm ci
 npm run dev
 ```
 
-Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Reset preferences** to start over. The [domain resolver](http://127.0.0.1:8001/) runs on a second port so the two pages have separate storage.
+Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Reset preference** to start over. The landing page and domain resolver share a single file, `dist/site/index.html`.
 
 ## Contributing
 

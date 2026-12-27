@@ -1,11 +1,16 @@
-import { context } from "esbuild";
-import "./resolver.js";
+import { createServer } from "node:http";
+import { buildSite } from "./resolver.js";
 
 const host = "127.0.0.1";
-const component = await context({
-  entryPoints: ["src/element.ts"], bundle: true, format: "esm", outfile: "demo/dist/promptto.js"
-});
-const resolver = await context({});
-await resolver.serve({ host, port: 8001, servedir: "dist/site" });
-await component.serve({ host, port: 8000, servedir: "demo" });
-console.log("Component http://127.0.0.1:8000/\nResolver  http://127.0.0.1:8001/");
+const port = 8000;
+createServer(async (request, response) => {
+  if (request.url.split("?")[0] !== "/") return response.writeHead(404).end();
+  try {
+    const html = await buildSite();
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    response.end(html);
+  } catch (error) {
+    console.error(error);
+    response.writeHead(500).end("Build failed");
+  }
+}).listen(port, host, () => console.log(`promptto http://${host}:${port}/`));

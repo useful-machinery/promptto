@@ -8,7 +8,8 @@ const resolver = "http://127.0.0.1:8001/";
 const hosted = "https://resolver.test/";
 const bundle = readFileSync("dist/promptto.js", "utf8")
   .replaceAll("window.location.assign(", "window.recordLaunch(navigator.userActivation.isActive, ");
-const demo = readFileSync("demo/index.html", "utf8");
+const publisher = readFileSync("test/publisher.html", "utf8")
+  .replaceAll("<prompt-to>", `<prompt-to resolver="${resolver}">`);
 const useWebKit = process.env.PROMPTTO_WEBKIT === "1";
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 
@@ -51,7 +52,7 @@ test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
       web.push([url.href, request.headers().referer]);
       return route.fulfill({ contentType: "text/html", body: "<title>Intercepted</title>" });
     }
-    if (url.origin + "/" === first) return route.fulfill({ contentType: "text/html", body: demo });
+    if (url.origin + "/" === first) return route.fulfill({ contentType: "text/html", body: publisher });
     if (url.hostname.endsWith(".test")) {
       const clients = url.pathname === "/limited" ? 'clients="cursor"' : "";
       return route.fulfill({ contentType: "text/html", body:
@@ -113,17 +114,18 @@ test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
   await page.goBack();
   assert.equal(page.url(), "https://previous.test/");
 
-  await page.goto(first);
+  // Direct visits see and reset the same preference that publishers use.
+  await page.goto(resolver);
+  await button(sample, "Open in Cursor").waitFor();
   await page.evaluate(() => localStorage.setItem("unrelated", "keep"));
-  await button(page, "Reset preferences").click();
-  await page.getByText("Preferences reset.", { exact: true }).waitFor();
+  await button(page, "Reset preference").click();
+  await page.getByText("Preference reset.", { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => Object.values(localStorage)), ["keep"]);
-  await page.locator("summary").click();
-  await page.locator("#clients").fill("chatgpt cursor");
+  await page.goto(first);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
   await button(other, "Open in app").click();
   await button(other, "Open in ChatGPT").waitFor();
-  assert.deepEqual(await other.locator(".pt-panel button").allTextContents(),
-    ["Open in ChatGPT", "Open in Cursor", "Copy prompt"]);
   await page.keyboard.press("Escape");
   assert.ok(await other.locator(".pt-main").evaluate(el => el.matches(":focus")));
 
@@ -197,6 +199,23 @@ test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
   const interrupted = trips();
   await launched(() => button(sample, "Open in Cursor").click(), cursor + "Hello");
   assert.equal(trips(), interrupted);
+
+  // The demo writes the shared choice directly. Web links are intercepted above.
+  await page.goto(hosted);
+  await button(sample, "Open in v0").waitFor();
+  await button(page, "Reset preference").click();
+  await button(sample, "Open in app").waitFor();
+  const direct = requests.length;
+  const sampleText = await sample.evaluate(el => el.firstChild.textContent);
+  await menu("More apps");
+  await button(sample, "Open in v0").click();
+  await page.waitForURL("https://v0.app/**");
+  assert.equal(requests.length, direct);
+  assert.deepEqual(web.at(-1), ["https://v0.app/?q=" + encodeURIComponent(sampleText), undefined]);
+  await page.goto("https://new-site.test/");
+  await button(sample, "Open in app").click();
+  await page.waitForURL("https://v0.app/**");
+  assert.deepEqual(web.at(-1), ["https://v0.app/?q=Hello", undefined]);
 
   const previous = visits.length;
   await page.addInitScript(() => {

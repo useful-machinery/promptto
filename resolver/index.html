@@ -1,10 +1,68 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src SCRIPT_HASH; base-uri 'none'; form-action 'none'">
-<title>promptto · Domain resolver</title>
-<script>/* script */</script>
-<noscript>Go back to the page with your prompt and enable JavaScript.</noscript>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{scripts}}; style-src {{styles}}; base-uri 'none'; form-action 'none'">
+<title>promptto — Like mailto, but for prompts</title>
+<meta name="description" content="Add an Open in app button to a prompt. Readers choose their favorite app once and open the next prompt in one click.">
+<script>{{resolver}}</script>
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+  <h1>promptto:</h1>
+  <p>Like <em>mailto:</em> for prompts.</p>
+  <a href="https://github.com/useful-machinery/promptto">GitHub ↗</a>
+</header>
+<main>
+  <section class="example" aria-labelledby="demo">
+    <h2 id="demo">Example prompt</h2>
+    <prompt-to>Write a resignation letter from the moon to the tides.</prompt-to>
+    <button id="next" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg>
+      Another prompt
+    </button>
+  </section>
+  <div class="apps" hidden>
+    <p>Works with</p>
+    <div id="logos"></div>
+    <button aria-expanded="false" aria-controls="others" id="more"></button>
+    <div id="others" hidden></div>
+  </div>
+  <p id="privacy">Sites can share your app choice. Only the app gets your prompt.</p>
+  <details class="setup">
+    <summary>Add to your site</summary>
+    <div id="install">
+      <p>Put <a id="download" download="promptto.js" hidden>promptto.js</a><noscript>promptto.js</noscript> next to your page and <a id="return" download="promptto-return.html" hidden>promptto-return.html</a><noscript>promptto-return.html</noscript> at your site’s root.</p>
+      <p>Use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> to remember the reader’s app across sites.</p>
+      <div class="snippet">
+        <button id="copy" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button>
+        <pre><code id="code"><span>&lt;script</span> type=<i>"module"</i> src=<i>"./promptto.js"</i><span>&gt;&lt;/script&gt;</span>
+
+<span>&lt;prompt-to</span> resolver=<i>"https://promptto.link/"</i><span id="client-attribute"></span><span>&gt;</span>
+  Explain this project to me.
+<span>&lt;/prompt-to&gt;</span></code></pre>
+      </div>
+      <details id="registry" hidden>
+        <summary>Choose which apps to offer</summary>
+        <label for="clients">Enter app IDs in display order. Clear the field for Copy only.</label>
+        <input id="clients" spellcheck="false" autocomplete="off">
+        <output for="clients"></output>
+      </details>
+    </div>
+  </details>
+</main>
+<footer>
+  <a href="https://github.com/useful-machinery/promptto/blob/main/docs/component.md">Docs</a>
+  <a href="https://github.com/useful-machinery/promptto/blob/main/docs/protocol/specification.md">Draft spec</a>
+  <a href="https://github.com/useful-machinery/promptto/blob/main/docs/privacy.md">Privacy</a>
+  <button id="reset" hidden>Reset preference</button>
+  <span role="status" id="feedback"></span>
+</footer>
+<script type="text/plain" id="component">{{component}}</script>
+<script type="text/plain" id="callback">{{callback}}</script>
+<script>{{site}}</script>
+</body>
 </html>

@@ -1,7 +1,16 @@
 import { createPreference } from "./preference.js";
 import { listProviders } from "./providers.js";
 
-const preference = createPreference(() => localStorage, "promptto.resolver.preview");
+// The landing page uses the ordinary component on this origin.
+const preference = createPreference(() => localStorage);
+try {
+  const legacy = "promptto.resolver.preview";
+  const previous = localStorage.getItem(legacy);
+  if (previous) {
+    if (!preference.read()) localStorage.setItem("promptto.provider", previous);
+    localStorage.removeItem(legacy);
+  }
+} catch { /* Storage is optional. */ }
 
 const ids = listProviders().map(p => p.id);
 function resolvePreference() {
@@ -11,6 +20,7 @@ function resolvePreference() {
   if (!document.referrer) return history.back();
   const origin = new URL(document.referrer).origin;
   if (origin === "null" || origin === location.origin) return;
+  document.documentElement.hidden = true;
   const allowed = params.get("apps")?.split(",") ?? [];
   const selected = params.get("app");
   let id = "";
@@ -25,14 +35,4 @@ function resolvePreference() {
   location.replace(origin + "/promptto-return.html#" + token + ":" + id);
 }
 
-if (window.parent !== window && location.origin === "http://127.0.0.1:8001") {
-  // Demo only. Never expose reset to arbitrary publishers or a hosted resolver.
-  window.addEventListener("message", event => {
-    if (event.source !== window.parent || event.origin !== "http://127.0.0.1:8000" ||
-        event.data !== "promptto:reset") return;
-    const ok = preference.save(null);
-    window.parent.postMessage(ok ? "promptto:reset-done" : "promptto:reset-failed", event.origin);
-  });
-} else if (window.top === window && !location.search && location.hash) {
-  resolvePreference();
-}
+if (window.top === window && !location.search && location.hash) resolvePreference();

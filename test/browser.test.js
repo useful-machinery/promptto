@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-test("pilot page in Chrome", async t => {
+test("standalone embeds in Chrome", async t => {
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
   async function load(mode) {
@@ -11,8 +11,8 @@ test("pilot page in Chrome", async t => {
     page.setDefaultTimeout(3000);
     await page.route("**/*", route => {
       switch (route.request().url()) {
-        case "https://pilot.test/": return route.fulfill({ path: "demo/index.html" });
-        case "https://pilot.test/dist/promptto.js":
+        case "https://standalone.test/": return route.fulfill({ path: "test/publisher.html" });
+        case "https://standalone.test/dist/promptto.js":
           // Intercept native launches inside the real component.
           if (mode !== "failed") return route.fulfill({ contentType: "text/javascript",
             body: readFileSync("dist/promptto.js", "utf8")
@@ -30,7 +30,7 @@ test("pilot page in Chrome", async t => {
         }
       } });
     });
-    await page.goto("https://pilot.test/");
+    await page.goto("https://standalone.test/");
     return page;
   }
 
@@ -77,7 +77,7 @@ test("pilot page in Chrome", async t => {
       const request = await pending;
       assert.equal(request.url(), "https://v0.app/?q=Explain%20this%20project%20to%20me.");
       assert.equal(request.headers().referer, undefined);
-      await page.goto("https://pilot.test/");
+      await page.goto("https://standalone.test/");
     }
     await el.evaluate(node => node.textContent = "/run");
     assert.deepEqual(await el.getByRole("button").allTextContents(), ["Copy prompt"]);
@@ -271,16 +271,6 @@ test("pilot page in Chrome", async t => {
   const first = page.locator("prompt-to").first();
   const second = page.locator("prompt-to").last();
   assert.equal(await page.getByRole("button", { name: "Open in app" }).count(), 2);
-  await page.locator("summary").click();
-  assert.deepEqual(await page.evaluate(() => window.writes), []);
-  const input = page.locator("#clients");
-  const output = page.locator("#registry output");
-  assert.equal(await output.innerText(), "ChatGPT → Claude → Cursor → Devin Desktop → Antigravity → Claude Code → Claude Cowork → GitHub Copilot → Goose → VS Code → Zed → v0 → T3 Chat → Scira → Perplexity → Grok → Google AI Studio → Devin Cloud");
-  await input.fill("cursor chatgpt cursor unknown");
-  assert.equal(await output.innerText(), "Cursor → ChatGPT");
-  await input.fill("");
-  assert.equal(await output.innerText(), "Copy only");
-  assert.deepEqual(await page.evaluate(() => window.writes), []);
   await first.getByRole("button", { name: "Open in app" }).click();
   await first.getByRole("button", { name: "Copy prompt" }).press("Enter");
   assert.equal(await first.getByRole("status").innerText(), "Prompt copied.");
@@ -304,4 +294,66 @@ test("pilot page in Chrome", async t => {
   await first.evaluate(el => el.prepend(document.createElement("strong")));
   assert.equal(await first.getByRole("button").count() > 0, false);
   assert.match(await first.innerText(), /Changed/);
+});
+
+test("the resolver landing page runs offline from a single file", async t => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(3500);
+  const requests = [];
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("**/*", route => {
+    requests.push(route.request().url());
+    return route.fulfill({ path: "dist/site/index.html" });
+  });
+  await page.addInitScript(() => {
+    window.writes = [];
+    Object.defineProperty(navigator, "clipboard", { value: {
+      async writeText(text) { window.writes.push(text); }
+    } });
+  });
+  const url = "https://resolver.test/";
+  await page.goto(url);
+  const example = page.locator("prompt-to");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const initial = await example.innerText();
+  await button("Another prompt").click();
+  assert.notEqual(await example.innerText(), initial);
+  await button("Open in app").click();
+  await button("Copy prompt").click();
+  assert.equal(await page.evaluate(() => window.writes[0]), await example.evaluate(el => el.firstChild.textContent));
+  await button("+13 more").click();
+  assert.equal(await page.locator(".apps svg:visible").count(), 18);
+  await button("Show less").click();
+  await page.getByText("Add to your site").click();
+  const opening = '<prompt-to resolver="https://promptto.link/"';
+  await button("Copy").click();
+  assert.ok((await page.evaluate(() => window.writes.at(-1))).includes(opening + ">"));
+  await page.locator("#registry summary").click();
+  const input = page.locator("#clients");
+  await input.fill("cursor chatgpt cursor unknown");
+  assert.equal(await page.locator("output").innerText(), "Cursor → ChatGPT");
+  await button("Copy").click();
+  assert.ok((await page.evaluate(() => window.writes.at(-1))).includes(opening + ' clients="cursor chatgpt">'));
+  await input.fill("");
+  assert.equal(await page.locator("output").innerText(), "Copy only");
+  assert.deepEqual(await example.getByRole("button").allTextContents(), ["Copy prompt"]);
+  for (const file of ["promptto.js", "promptto-return.html"]) {
+    const download = page.waitForEvent("download");
+    await page.locator(`[download="${file}"]`).click();
+    const saved = await download;
+    assert.equal(saved.suggestedFilename(), file);
+    assert.deepEqual(readFileSync(await saved.path()), readFileSync("dist/" + file));
+  }
+  for (const fragment of ["#install", "#registry"]) {
+    await page.locator(".setup > summary").click();
+    await page.goto(url + fragment);
+    await page.locator(fragment).waitFor({ state: "visible" });
+  }
+  assert.deepEqual(requests, [url]);
+  assert.deepEqual(errors, []);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });

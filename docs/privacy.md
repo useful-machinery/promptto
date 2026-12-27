@@ -36,7 +36,9 @@ sequenceDiagram
 
 ## Domain resolvers
 
-The component contacts the domain resolver only when you ask to open an app. The domain resolver sees the publisher’s origin, a one-time token, the list of available apps and any app you picked. Its host receives the usual request metadata (e.g., your IP address and your browser’s user agent).
+The demo on the domain resolver uses the same preference as participating sites. You can change or reset it there. Scripts on that origin have access to the preference.
+
+On a publisher’s site the component contacts the domain resolver only when you ask to open an app. The domain resolver sees the publisher’s origin, a one-time token, the list of available apps and any app you picked. Its host receives the usual request metadata (e.g., your IP address and your browser’s user agent).
 
 The [same-tab return](resolver.md#how-does-the-browser-get-back) uses the publisher’s session storage. A fingerprint of the page URL and prompt stays on the publisher’s origin so the component can detect a change before launching an app.
 

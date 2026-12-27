@@ -4,9 +4,9 @@ The domain resolver remembers an app ID across participating sites. The publishe
 
 ## Try it
 
-Run `npm run dev`. On the [demo](http://127.0.0.1:8000/), click **Open in app**. Pick ChatGPT, Claude or Cursor. The publisher caches the ID and labels both buttons with that app. Reload and click the named button to launch directly. Use ▾ to switch apps.
+Run `npm run dev` and open the [landing page](http://127.0.0.1:8000/). Choose an app, then click **Another prompt**. The button shows the app you chose. Click **Reset preference** to start over.
 
-The component uses the same [app links and Copy fallback](providers.md#link-selection) with or without a resolver.
+A direct visit shows the landing page. Its demo reads and writes the domain resolver’s preference locally, so trying the button doesn’t require a round trip. A request from a publisher skips the demo and returns to the publisher. The browser tests exercise both paths.
 
 ## When do I have to choose?
 
@@ -39,8 +39,8 @@ If session storage is unavailable, the component skips the trip. If the trip is 
 
 ## Hosting and testing
 
-Run `npm run build`. Host `dist/site/index.html` on a dedicated origin. Each participating publisher serves `dist/promptto-return.html` at `/promptto-return.html` on its own origin. Serve that file directly, without redirects, routing middleware that rewrites the page, or third-party scripts. The [local demo](http://127.0.0.1:8000/) includes both pages.
+Run `npm run build` and serve `dist/site/index.html` at the root of the resolver origin. That file contains the landing page, live demo, component and return page downloads, and preference handler. All scripts and styles are covered by a hash-based content security policy. The page loads no external assets or analytics.
 
-The domain resolver has a hash-based content security policy and no app URL templates, prompt parser, analytics or external assets. Review [what the domain resolver can see](privacy.md) before choosing a host.
+Each participating publisher serves `dist/promptto-return.html` at `/promptto-return.html` on its own origin. Serve that file directly, without redirects, routing middleware that rewrites the page, or third-party scripts. Review [what the domain resolver can see](privacy.md) before choosing a host.
 
 `npm test` checks the round trip in Chrome. It intercepts launch requests without starting desktop apps.

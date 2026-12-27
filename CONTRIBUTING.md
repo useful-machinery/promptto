@@ -10,9 +10,7 @@ npm ci
 npm run dev
 ```
 
-The dev command starts the [split button demo](http://127.0.0.1:8000/) and the [domain resolver](http://127.0.0.1:8001/). It builds the [domain resolver](docs/resolver.md) as a standalone page at `dist/site/index.html`. After editing the domain resolver, run `npm run build` in another shell and refresh.
-
-The demo server rebuilds the component on each request. Refresh the page to see your changes.
+The [landing page](http://127.0.0.1:8000/) doubles as the [domain resolver](docs/resolver.md). The dev server rebuilds it on each request. Refresh to see your changes. Run `npm run build` to write the deployable page to `dist/site/index.html`.
 
 ## Run the tests
 
@@ -34,7 +32,7 @@ The browser tests intercept launches. A passing test tells us which URL the brow
 
 ## Check the button
 
-Try the [keyboard controls](docs/component.md#appearance-and-keyboard-controls) at a narrow window width. Check that you can switch apps, back out of **More apps** and copy the prompt. Use **Reset preferences** to repeat the first visit.
+Try the [keyboard controls](docs/component.md#appearance-and-keyboard-controls) at a narrow window width. Check that you can switch apps, back out of **More apps** and copy the prompt. Use **Reset preference** to repeat the first visit.
 
 ## Review the proposal
 
