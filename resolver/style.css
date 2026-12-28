@@ -48,26 +48,32 @@ prompt-to {
 .apps div span { gap: 6px; white-space: nowrap }
 .apps svg { width: 19px; height: 19px }
 #others { width: 100%; padding-top: 8px }
-#privacy { font-size: 13px; text-align: center; text-wrap: balance; color: var(--muted) }
-.setup { border-block: 1px solid var(--rule); margin-top: 52px }
-summary { cursor: pointer; font-weight: 600 }
-.setup > summary { display: flex; justify-content: space-between; padding: 20px 0; font: 30px/1.2 "Times New Roman", serif; letter-spacing: -.035em }
-.setup > summary::-webkit-details-marker { display: none }
-.setup > summary::after { content: "+"; font: 26px/1.2 monospace }
-.setup[open] > summary::after { content: "−" }
-#install { scroll-margin-top: 80px; padding-bottom: 24px }
-#install a { font-weight: 600 }
-code, input { font: .91em/1.65 ui-monospace, Menlo, monospace }
-.snippet { position: relative; margin: 20px 0; background: var(--ink); color: white }
-pre { padding: 20px 110px 20px 20px; margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere }
+#about { margin-top: 60px }
+.guide {
+  border-top: 1px solid var(--rule); padding: 48px 0;
+  display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 0 4%;
+  font-size: 18px; line-height: 1.45; letter-spacing: -.012em;
+}
+.guide h2 { color: inherit; font: 38px/1.05 "Times New Roman", serif; letter-spacing: -.04em }
+.guide h3 { font-size: 18px; margin: 0 0 8px }
+.guide p + p { margin-top: 16px }
+.guide a, #defaults { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #98958e }
+.guide a:hover, #defaults:hover { text-decoration-color: currentColor }
+code, textarea { font: .88em/1.6 ui-monospace, Menlo, monospace; letter-spacing: normal }
+.snippet { position: relative; margin: 20px 0 0; background: var(--ink); color: white }
+pre { padding: 20px; margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere }
+pre:has(#code) { padding-right: 88px }
 #code span { color: #ffa78c }
 #code i { color: #c7e7ff; font-style: normal }
 #copy { display: flex; align-items: center; gap: 6px; position: absolute; top: 16px; right: 16px; font-size: 14px; padding: 5px }
 #copy:hover { text-decoration: underline }
 #copy svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.6 }
-label, output, input { display: block; margin-top: 12px }
-input { width: 100%; border: 1px solid var(--rule); padding: 10px; color: var(--ink) }
-footer { position: relative; color: var(--muted); padding: 24px 0 48px; gap: 12px 26px; font-size: 14px }
+#editor { margin-top: 16px; font-size: 15px }
+textarea { display: block; width: 100%; border: 1px solid var(--rule); padding: 12px; margin: 10px 0; color: inherit; resize: vertical; font-size: 14px }
+output { display: block; margin-top: 12px; color: var(--muted) }
+output:empty { display: none }
+#registry h3:nth-of-type(2) { margin-top: 36px }
+footer { border-top: 1px solid var(--rule); position: relative; color: var(--muted); padding: 24px 0 48px; gap: 12px 26px; font-size: 14px }
 #feedback { position: absolute; bottom: 12px }
 @media(max-width: 740px) {
   header { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 18px 5%; font-size: 14px }
@@ -79,8 +85,11 @@ footer { position: relative; color: var(--muted); padding: 24px 0 48px; gap: 12p
   .apps, .apps div { gap: 12px 16px; font-size: 14px }
   #logos { display: contents }
   .apps svg { width: 17px; height: 17px }
-  .setup { margin-top: 36px }
-  .setup > summary { font-size: 25px }
+  #about { margin-top: 40px }
+  .guide { display: block; font-size: 16px; padding: 30px 0 }
+  .guide h2 { margin-bottom: 18px; font-size: 32px }
+  pre:has(#code) { padding-right: 14px }
+  pre.snippet { padding-top: 14px }
   footer { column-gap: 14px; font-size: 13px }
   #copy { position: static; margin-left: auto; padding: 12px }
   pre { padding: 0 14px 16px; font-size: 14px }

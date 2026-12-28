@@ -12,7 +12,7 @@ The [provider list](providers.md) covers desktop and web links. See [what each p
 
 ## Embed
 
-To use our domain resolver, [download both files](https://promptto.link/#install) or run `npm run build`. This example serves `promptto.js` from `/assets/` and `promptto-return.html` from the root of your site. The build checks the 10 KiB gzip budget. The standalone formatter lives in `dist/core.js` and requires no DOM.
+To use our domain resolver, [download both files](https://promptto.link/#install) or run `npm run build`. This example serves `promptto.js` from `/assets/` and `promptto-return.html` from the root of your site. The build checks the 10 KiB gzip budget. The standalone formatter lives in `dist/draft.js` and requires no DOM.
 
 ```html
 <script type="module" src="/assets/promptto.js"></script>
@@ -54,6 +54,6 @@ With more than four eligible apps, **More apps** shows the remaining choices in 
 
 ## Provider registry
 
-Expand **Choose which apps to offer** on the [landing page](http://127.0.0.1:8000/#registry). Changing the list updates the demo and the embed snippet. Omit it for the bundled order, use `clients="cursor chatgpt"` to reorder, or use `clients=""` for Copy only. Unknown IDs and later duplicates are ignored. The element’s `providers` getter returns the current list of candidate IDs and names. Listing a provider says nothing about whether its app is installed or verified.
+Edit the app list under [Customize it](https://promptto.link/#registry). Changing the list updates the demo and the embed snippet. Omit it for the bundled order, use `clients="cursor chatgpt"` to reorder, or use `clients=""` for Copy only. Unknown IDs and later duplicates are ignored. The element’s `providers` getter returns the current list of candidate IDs and names. Listing a provider says nothing about whether its app is installed or verified.
 
 See [link selection](providers.md#link-selection) for the checks that determine which apps appear.

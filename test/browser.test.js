@@ -322,17 +322,19 @@ test("the resolver landing page runs offline from a single file", async t => {
   const initial = await example.innerText();
   await button("Another prompt").click();
   assert.notEqual(await example.innerText(), initial);
+  for (let i = 1; i < 6; i++) await button("Another prompt").click();
+  assert.equal(await example.innerText(), initial);
   await button("Open in app").click();
   await button("Copy prompt").click();
   assert.equal(await page.evaluate(() => window.writes[0]), await example.evaluate(el => el.firstChild.textContent));
   await button("+13 more").click();
   assert.equal(await page.locator(".apps svg:visible").count(), 18);
   await button("Show less").click();
-  await page.getByText("Add to your site").click();
+  assert.deepEqual(await page.locator("main h2").allTextContents(),
+    ["Example prompt", "What is promptto?", "Add it to your site", "Customize it"]);
   const opening = '<prompt-to resolver="https://promptto.link/"';
   await button("Copy").click();
   assert.ok((await page.evaluate(() => window.writes.at(-1))).includes(opening + ">"));
-  await page.locator("#registry summary").click();
   const input = page.locator("#clients");
   await input.fill("cursor chatgpt cursor unknown");
   assert.equal(await page.locator("output").innerText(), "Cursor → ChatGPT");
@@ -341,6 +343,10 @@ test("the resolver landing page runs offline from a single file", async t => {
   await input.fill("");
   assert.equal(await page.locator("output").innerText(), "Copy only");
   assert.deepEqual(await example.getByRole("button").allTextContents(), ["Copy prompt"]);
+  await button("Restore all apps").click();
+  await button("Copy").click();
+  assert.ok((await page.evaluate(() => window.writes.at(-1))).includes(opening + ">"));
+  await button("Open in app").waitFor();
   for (const file of ["promptto.js", "promptto-return.html"]) {
     const download = page.waitForEvent("download");
     await page.locator(`[download="${file}"]`).click();
@@ -349,7 +355,6 @@ test("the resolver landing page runs offline from a single file", async t => {
     assert.deepEqual(readFileSync(await saved.path()), readFileSync("dist/" + file));
   }
   for (const fragment of ["#install", "#registry"]) {
-    await page.locator(".setup > summary").click();
     await page.goto(url + fragment);
     await page.locator(fragment).waitFor({ state: "visible" });
   }

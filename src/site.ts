@@ -23,7 +23,7 @@ function landingPage() {
 
   const example = document.querySelector<Example>("prompt-to")!;
   const prompts = [
-    example.textContent!,
+    example.firstChild!.textContent!,
     "I’m three raccoons in a coat. Help me ace my job interview.",
     "Which pasta shape would make the best mayor? Defend your pick.",
     "Explain the stock market to a dragon who sits on all his gold.",
@@ -78,7 +78,7 @@ function landingPage() {
     setTimeout(() => caption.textContent = "Copy", 2000);
   };
 
-  const input = byId("clients") as HTMLInputElement;
+  const input = byId("clients") as HTMLTextAreaElement;
   const defaults = apps.map(app => app.id).join(" ");
   input.value = defaults;
   const attribute = byId("client-attribute");
@@ -87,11 +87,15 @@ function landingPage() {
     const providers = example.providers;
     const ids = providers.map(app => app.id).join(" ");
     attribute.textContent = ids === defaults ? "" : ' clients="' + ids + '"';
-    document.querySelector("output")!.textContent = providers.map(app => app.name).join(" → ") || "Copy only";
+    document.querySelector("output")!.textContent = ids === defaults ? "" : providers.map(app => app.name).join(" → ") || "Copy only";
   };
   input.oninput = update;
   update();
-  byId("registry").hidden = false;
+  byId("defaults").onclick = () => {
+    input.value = defaults;
+    update();
+  };
+  byId("editor").hidden = false;
 }
 
 if (!document.documentElement.hidden && window === window.top) landingPage();

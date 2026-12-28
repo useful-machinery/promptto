@@ -31,12 +31,20 @@
     <button aria-expanded="false" aria-controls="others" id="more"></button>
     <div id="others" hidden></div>
   </div>
-  <p id="privacy">Sites can share your app choice. Only the app gets your prompt.</p>
-  <details class="setup">
-    <summary>Add to your site</summary>
-    <div id="install">
-      <p>Put <a id="download" download="promptto.js" hidden>promptto.js</a><noscript>promptto.js</noscript> next to your page and <a id="return" download="promptto-return.html" hidden>promptto-return.html</a><noscript>promptto-return.html</noscript> at your site’s root.</p>
-      <p>Use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> to remember the reader’s app across sites.</p>
+  <section class="guide" id="about">
+    <h2>What is promptto?</h2>
+    <div>
+      <p><strong>Copy prompt</strong> is… fine? I just didn’t expect my job in the agentic era to be shuttling text between two windows on the same computer.</p>
+      <p>We solved this for email decades ago. I put a <code>mailto:</code> link on a page, you click it and your preferred mail app opens. Lo! A miracle!</p>
+      <p>Let’s do the same for prompts. <strong>promptto</strong> is a web component that puts an <strong>Open in app</strong> button next to a prompt. Pick Claude once and the next one says <strong>Open in Claude</strong>.</p>
+      <p>Sites that use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> can read or change that choice. The prompt goes straight to your app.</p>
+    </div>
+  </section>
+  <section class="guide" id="install">
+    <h2>Add it to your site</h2>
+    <div>
+      <p>Save <a id="download" download="promptto.js" hidden>promptto.js</a><noscript>promptto.js</noscript> next to your page and <a id="return" download="promptto-return.html" hidden>promptto-return.html</a><noscript>promptto-return.html</noscript> at the root of your site.</p>
+      <p>Load the script once. Wrap each prompt in <code>&lt;prompt-to&gt;</code>.</p>
       <div class="snippet">
         <button id="copy" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button>
         <pre><code id="code"><span>&lt;script</span> type=<i>"module"</i> src=<i>"./promptto.js"</i><span>&gt;&lt;/script&gt;</span>
@@ -45,18 +53,31 @@
   Explain this project to me.
 <span>&lt;/prompt-to&gt;</span></code></pre>
       </div>
-      <details id="registry" hidden>
-        <summary>Choose which apps to offer</summary>
-        <label for="clients">Enter app IDs in display order. Clear the field for Copy only.</label>
-        <input id="clients" spellcheck="false" autocomplete="off">
-        <output for="clients"></output>
-      </details>
     </div>
-  </details>
+  </section>
+  <section class="guide" id="registry">
+    <h2>Customize it</h2>
+    <div>
+      <h3>Choose which apps to offer</h3>
+      <p>List <a href="https://github.com/useful-machinery/promptto/blob/main/docs/providers.md">app IDs</a> in the order you want them. Try <code>cursor chatgpt</code> or clear the list for <strong>Copy prompt</strong> only.</p>
+      <div id="editor" hidden>
+        <label for="clients">Edit the list to update the <a href="#demo">demo</a> and <a href="#install">embed code</a>.</label>
+        <textarea id="clients" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        <button id="defaults">Restore all apps</button>
+        <output for="clients"></output>
+      </div>
+      <h3>Match your site</h3>
+      <p>The button inherits your font. Set its color and corners in <a href="https://github.com/useful-machinery/promptto/blob/main/docs/component.md#appearance-and-keyboard-controls">CSS</a>.</p>
+      <pre class="snippet"><code>prompt-to {
+  --promptto-accent: #116151;
+  --promptto-radius: 8px;
+}</code></pre>
+    </div>
+  </section>
 </main>
 <footer>
   <a href="https://github.com/useful-machinery/promptto/blob/main/docs/component.md">Docs</a>
-  <a href="https://github.com/useful-machinery/promptto/blob/main/docs/protocol/specification.md">Draft spec</a>
+  <a href="https://github.com/useful-machinery/promptto/blob/main/docs/draft-romanko-promptto.md">Draft spec</a>
   <a href="https://github.com/useful-machinery/promptto/blob/main/docs/privacy.md">Privacy</a>
   <button id="reset" hidden>Reset preference</button>
   <span role="status" id="feedback"></span>
