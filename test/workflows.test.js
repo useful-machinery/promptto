@@ -57,7 +57,10 @@ test("only the production project and requested commit are passed to Wrangler", 
   const env = process.env;
   t.after(() => { process.env = env; });
   process.env = { CLOUDFLARE_ACCOUNT_ID: "account" };
-  const run = t.mock.fn();
+  const run = t.mock.fn((program, args, { cwd }) => {
+    assert.notEqual(cwd, process.cwd());
+    mkdirSync(join(cwd, ".wrangler", "tmp"), { recursive: true });
+  });
   mockCommands(t, run);
   assert.throws(() => upload({ commit }), /Missing Pages/);
   process.env.PROMPTTO_PAGES_TOKEN = "test-only";
@@ -68,6 +71,7 @@ test("only the production project and requested commit are passed to Wrangler", 
   assert.deepEqual(args, ["pages", "deploy", process.cwd(), "--project-name",
     "useful-machinery-promptto", "--branch", "main", "--commit-hash", commit]);
   assert.equal(options.env.CLOUDFLARE_API_TOKEN, "test-only");
+  assert.equal(existsSync(options.cwd), false);
 });
 
 test("cleanup only accepts a temporary deployment directory", () => {
