@@ -4,7 +4,9 @@
 
 [Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/draft-romanko-promptto.md)
 
-![A reader chooses Claude from the Open in app menu. The next prompt already says Open in Claude.](docs/assets/demo.gif)
+![A reader chooses Claude and sees the prompt in a draft. The next prompt opens in Claude with one click.](docs/assets/demo.gif)
+
+*The GIF shows the real button and a simulated Claude composer.*
 
 ## Why?
 

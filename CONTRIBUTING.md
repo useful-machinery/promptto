@@ -12,6 +12,8 @@ npm run dev
 
 The [landing page](http://127.0.0.1:8000/) doubles as the [domain resolver](docs/resolver.md). The dev server rebuilds it on each request. Refresh to see your changes. Run `npm run build` to write the deployable page to `dist/site/index.html`.
 
+Run `npm run demo` to regenerate the README GIF in headless Chrome. The recorder intercepts the Claude links and displays their text in a simulated composer. Both prompts stay local.
+
 ## Run the tests
 
 | Command | What it runs |

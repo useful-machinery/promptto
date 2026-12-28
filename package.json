@@ -6,13 +6,16 @@
   "engines": { "node": ">=24.2.0" },
   "scripts": {
     "dev": "node scripts/dev.js",
+    "demo": "node scripts/demo.js",
     "build": "tsc && node scripts/resolver.js && node scripts/size.js",
     "test:unit": "npm run build && node --test test/draft.test.js test/providers.test.js test/protocol.test.js",
     "test": "npm run build && node --test"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "gifenc": "1.0.3",
     "playwright-core": "1.64.1",
+    "pngjs": "7.0.0",
     "typescript": "5.9.3"
   }
 }
