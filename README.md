@@ -2,7 +2,7 @@
 
 **Like `mailto:`, but for prompts.**
 
-[Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/draft-romanko-promptto.md)
+[Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the Internet-Draft](https://datatracker.ietf.org/doc/draft-romanko-promptto/)
 
 ![A reader chooses Claude and sees the prompt in a draft. The next prompt opens in Claude with one click.](docs/assets/demo.gif)
 
@@ -24,7 +24,7 @@ This repo is a bridge. It gets us most of the way there with a few tradeoffs.
 
 - A [web component](docs/component.md) lets you put an **Open in app** button next to a prompt. It remembers the reader’s last choice of app in that site’s local storage.
 - An optional [domain resolver](docs/resolver.md) lets sites share that choice across domains without sharing the prompt.
-- A [draft proposal for `promptto:` links](docs/draft-romanko-promptto.md) could, if adopted, make this entire project obsolete.
+- An [Internet-Draft for `promptto:` links](https://datatracker.ietf.org/doc/draft-romanko-promptto/) could, if adopted, make this entire project obsolete.
 
 ## Getting started
 

@@ -99,9 +99,10 @@ It MAY decline any request. If it accepts, it MUST display
 the complete prompt in a fresh, editable draft. Editing or canceling MUST
 leave existing conversations and drafts intact.
 
-Opening or canceling MUST NOT trigger network requests, model submission
-or tool execution. Sending requires a separate, deliberate user action.
-The handler MUST submit only the text the user approved, exactly once.
+Opening or canceling MUST NOT trigger model submission or tool execution.
+The handler MAY use the network to initialize the composer, but MUST NOT
+transmit any part of the prompt until the user explicitly chooses to send
+it. The handler MUST submit only the text the user approved, exactly once.
 
 # Security Considerations
 
