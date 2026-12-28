@@ -229,4 +229,8 @@ test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
   await launched(() => button(sample, "Open in Cursor").click(), cursor + "Hello");
   assert.equal(visits.length, previous);
   assert.equal(pages, 0);
+
+  // Storage may become unavailable while the reader is away from the publisher.
+  await page.goto("https://eight.test/promptto-return.html");
+  await page.getByText("Use Back to return to your prompt.").waitFor();
 });
