@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatDraft } from "../dist/core.js";
+import { formatDraft } from "../dist/draft.js";
 
 test("preserves literal text and nested URL escapes", () => {
   const url = "https://example.org/?a=1&b=%20#ref";

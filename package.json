@@ -1,13 +1,14 @@
 {
   "name": "promptto",
+  "license": "MIT",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=24.2.0" },
   "scripts": {
     "dev": "node scripts/dev.js",
-    "build": "tsc && esbuild src/element.ts --bundle --format=esm --minify --outfile=dist/promptto.js && node scripts/size.js && node scripts/resolver.js",
-    "test:unit": "npm run build && node --test test/core.test.js test/providers.test.js test/protocol.test.js",
-    "test": "npm run build && node --test",
-    "resolver": "node scripts/dev.js"
+    "build": "tsc && node scripts/resolver.js && node scripts/size.js",
+    "test:unit": "npm run build && node --test test/draft.test.js test/providers.test.js test/protocol.test.js",
+    "test": "npm run build && node --test"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

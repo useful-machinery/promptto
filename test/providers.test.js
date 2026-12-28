@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPreference, listProviders, resolveHandoff } from "../dist/core.js";
+import { createPreference } from "../dist/preference.js";
+import { listProviders, resolveHandoff } from "../dist/providers.js";
 
 const request = { id: "chatgpt", text: "C++ & 50% #1\r\n東京 🚀 &send=1\nhttps://example.org/?a=1&b=%20#ref" };
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { componentStyle } from "../src/styles.ts";
 
@@ -10,21 +10,27 @@ async function bundle(entry, format = "iife") {
 }
 
 export async function buildSite() {
-  const [template, css, resolver, component, site, callback] = await Promise.all([
+  const [template, css, resolver, js, site, page, license] = await Promise.all([
     readFile("resolver/index.html", "utf8"), readFile("resolver/style.css", "utf8"),
     bundle("src/resolver.ts"), bundle("src/element.ts", "esm"), bundle("src/site.ts"),
-    readFile("resolver/promptto-return.html", "utf8")
+    readFile("resolver/promptto-return.html", "utf8"), readFile("LICENSE", "utf8")
   ]);
+  // Use identical licensed files for the embedded downloads and the build output.
+  const component = js + "/*!\n" + license + "*/\n";
+  const callback = page + "<!--\n" + license + "-->\n";
   const parts = {
     css, resolver, component, site, callback: Buffer.from(callback).toString("base64"),
     scripts: [resolver, component, site].map(hash).join(" "),
     styles: [css, componentStyle].map(hash).join(" ")
   };
-  return template.replace(/{{(\w+)}}/g, (_, key) => parts[key]);
+  const html = template.replace(/{{(\w+)}}/g, (_, key) => parts[key]);
+  return { html, component, callback };
 }
 
 if (import.meta.main) {
   await mkdir("dist/site", { recursive: true });
-  await writeFile("dist/site/index.html", await buildSite());
-  await copyFile("resolver/promptto-return.html", "dist/promptto-return.html");
+  const { html, component, callback } = await buildSite();
+  await writeFile("dist/site/index.html", html);
+  await writeFile("dist/promptto.js", component);
+  await writeFile("dist/promptto-return.html", callback);
 }

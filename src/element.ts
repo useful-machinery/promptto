@@ -1,8 +1,9 @@
 import { componentStyle } from "./styles.js";
 import { icon } from "./icons.js";
 import { picker, requestProvider, returnedProvider } from "./picker.js";
-import { linksForDraft } from "./providers.js";
-import { createPreference, formatDraft, listProviders, type ProviderId } from "./core.js";
+import { formatDraft } from "./draft.js";
+import { createPreference } from "./preference.js";
+import { linksForDraft, listProviders, type ProviderId } from "./providers.js";
 
 function readDraft(host: HTMLElement, controls: HTMLElement) {
   const invalid = new Error("Use one text prompt or one read-only textarea.");

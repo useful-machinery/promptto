@@ -38,7 +38,7 @@ Set the [clients attribute](component.md#provider-registry) to choose which apps
 
 The component offers the apps in the publisher’s list. It falls back to **Copy prompt** if the list is empty, the draft contains an `@`, a line starts with `/` after optional whitespace, or the percent-encoded draft exceeds 4,096 characters.
 
-The DOM-free core exports `listProviders(clients)` and `resolveHandoff({ id, clients, text })`. Pass the original text. The function returns a link for an eligible provider or `undefined` for a disallowed choice or draft. Invalid drafts and unsupported options throw. The [registry](../src/providers.ts) supplies all destination URLs.
+`dist/providers.js` exports `listProviders(clients)` and `resolveHandoff({ id, clients, text })`. Pass the original text. The function returns a link for an eligible provider or `undefined` for a disallowed choice or draft. Invalid drafts and unsupported options throw. The [registry](../src/providers.ts) supplies all destination URLs.
 
 ## Verification
 

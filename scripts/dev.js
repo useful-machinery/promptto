@@ -6,7 +6,7 @@ const port = 8000;
 createServer(async (request, response) => {
   if (request.url.split("?")[0] !== "/") return response.writeHead(404).end();
   try {
-    const html = await buildSite();
+    const { html } = await buildSite();
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     response.end(html);
   } catch (error) {
