@@ -6,8 +6,6 @@
 
 ![A reader chooses Claude and sees the prompt in a draft. The next prompt opens in Claude with one click.](docs/assets/demo.gif)
 
-*The GIF shows the real button and a simulated Claude composer.*
-
 ## Why?
 
 **Copy prompt** is… fine? That is, if you don’t mind spending the agentic era shuttling text between websites and chatbot windows.
@@ -122,5 +120,3 @@ Here’s what I want to replace this project with.
 ```
 
 Your device would open the link in your preferred app. You could edit the draft, send it, or close the window.
-
-This [individual draft](docs/draft-romanko-promptto.md) has not been submitted. See the [test cases](test/fixtures.json).
