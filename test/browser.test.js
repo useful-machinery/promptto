@@ -1,10 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { webkit } from "playwright-core";
 import { launchChrome } from "../scripts/chrome.ts";
 
-test("standalone embeds in Chrome", async t => {
-  const browser = await launchChrome();
+const useWebKit = process.env.PROMPTTO_WEBKIT === "1";
+const launchBrowser = () => useWebKit ? webkit.launch() : launchChrome();
+
+test("standalone embeds in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   async function load(mode) {
     const page = await browser.newPage({ javaScriptEnabled: mode !== "disabled" });
@@ -51,6 +55,36 @@ test("standalone embeds in Chrome", async t => {
       "cursor://anysphere.cursor-deeplink/prompt?text=" + encodeURIComponent(text)
     ]);
     assert.deepEqual(await page.evaluate(() => window.writes), []);
+  });
+
+  await t.test("dialog focus during a menu press preserves the click and outside dismissal", async () => {
+    const page = await load();
+    const sample = page.locator("prompt-to").first();
+    await sample.evaluate((el, simulateFocus) => {
+      const dialog = document.createElement("dialog");
+      const outside = document.createElement("button");
+      outside.textContent = "Outside";
+      el.before(dialog);
+      dialog.append(outside, el);
+      dialog.showModal();
+      // Safari can focus the enclosing modal before the menu button receives click.
+      if (simulateFocus) el.querySelector(".pt-panel").addEventListener("pointerdown", () => dialog.focus());
+    }, !useWebKit);
+    const panel = sample.locator(".pt-panel");
+    const toggle = sample.locator(".pt-toggle");
+    await toggle.click();
+    await panel.getByText("Copy prompt").click();
+    assert.deepEqual(await page.evaluate(() => window.writes), ["Explain this project to me."]);
+    await toggle.click();
+    await panel.getByText("Open in ChatGPT").click();
+    assert.deepEqual(await page.evaluate(() => window.launchRequests),
+      ["codex://threads/new?prompt=Explain%20this%20project%20to%20me."]);
+    await toggle.click();
+    await page.getByText("Outside").click();
+    assert.equal(await panel.isVisible(), false);
+    await toggle.click();
+    await page.locator("dialog").focus();
+    assert.equal(await panel.isVisible(), false);
   });
 
   await t.test("Antigravity moves from More apps to the main button", async () => {
@@ -297,7 +331,7 @@ test("standalone embeds in Chrome", async t => {
 });
 
 test("the resolver landing page runs offline from a single file", async t => {
-  const browser = await launchChrome();
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(3500);

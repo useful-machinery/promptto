@@ -96,8 +96,20 @@ class PromptTo extends HTMLElement {
     };
   }
 
-  #outside = (e: Event) => {
-    if (!e.composedPath().includes(this.#controls)) this.#close(false);
+  #panelPointer?: number;
+  #endPress = (e: PointerEvent) => {
+    if (e.pointerId === this.#panelPointer) this.#panelPointer = undefined;
+  };
+
+  #outside = (e: PointerEvent | FocusEvent) => {
+    const path = e.composedPath();
+    if (e instanceof PointerEvent) {
+      this.#panelPointer = path.includes(this.#panel) ? e.pointerId : undefined;
+    } else if (this.#panelPointer !== undefined && e.target instanceof HTMLDialogElement && e.target.contains(this)) {
+      // Safari focuses the enclosing dialog between pressing a menu item and clicking it.
+      return;
+    }
+    if (!path.includes(this.#controls)) this.#close(false);
   };
 
   #focusEdge(last: boolean) {
@@ -126,6 +138,9 @@ class PromptTo extends HTMLElement {
     window.removeEventListener("scroll", this.#position, true);
     if (this.#panel.isConnected && !this.#panel.hidden) this.#panel.hidePopover?.();
     document.removeEventListener("pointerdown", this.#outside, true);
+    document.removeEventListener("pointerup", this.#endPress, true);
+    document.removeEventListener("pointercancel", this.#endPress, true);
+    this.#panelPointer = undefined;
     document.removeEventListener("focusin", this.#outside, true);
     this.#panel.hidden = true;
     this.#panel.replaceChildren();
@@ -266,6 +281,8 @@ class PromptTo extends HTMLElement {
     this.#toggle.setAttribute("aria-expanded", "true");
     if (this.#main.hasAttribute("aria-controls")) this.#main.setAttribute("aria-expanded", "true");
     document.addEventListener("pointerdown", this.#outside, true);
+    document.addEventListener("pointerup", this.#endPress, true);
+    document.addEventListener("pointercancel", this.#endPress, true);
     document.addEventListener("focusin", this.#outside, true);
     this.#focusEdge(last);
   }
