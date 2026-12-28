@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.refcache/
 .devenv/
 .devenv.*
 .direnv/

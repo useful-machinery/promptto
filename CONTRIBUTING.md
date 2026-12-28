@@ -36,4 +36,6 @@ Try the [keyboard controls](docs/component.md#appearance-and-keyboard-controls) 
 
 ## Review the proposal
 
-If you find a link that two handlers could read differently, include the URI and the draft you expect. Add a [fixture](docs/protocol/fixtures.json) and run `npm run test:unit`. See the [roadmap](docs/roadmap.md) for open questions.
+Run `devenv shell -- build-draft` to render the [Internet-Draft source](docs/draft-romanko-promptto.md) as RFCXML, HTML and plain text in `dist/`. The first build downloads RFC references. It submits nothing.
+
+If you find a link that two handlers could read differently, include the URI and the draft you expect. Add a [fixture](test/fixtures.json) and run `npm run test:unit`.

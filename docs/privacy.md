@@ -38,6 +38,8 @@ sequenceDiagram
 
 The demo on the domain resolver uses the same preference as participating sites. You can change or reset it there. Scripts on that origin have access to the preference.
 
+The resolver accepts requests from any site. A site can ask for your saved app or change it without showing you a menu. The resolver checks the app ID, but it can’t verify that you picked it. A new site may then open a prompt in an app you didn’t expect. Use ▾ to choose the destination yourself.
+
 On a publisher’s site the component contacts the domain resolver only when you ask to open an app. The domain resolver sees the publisher’s origin, a one-time token, the list of available apps and any app you picked. Its host receives the usual request metadata (e.g., your IP address and your browser’s user agent).
 
 The [same-tab return](resolver.md#how-does-the-browser-get-back) uses the publisher’s session storage. A fingerprint of the page URL and prompt stays on the publisher’s origin so the component can detect a change before launching an app.
@@ -50,4 +52,4 @@ A [web link](providers.md#web-apps) puts the prompt in the destination URL. The 
 
 **Copy prompt** writes to the clipboard without opening an app. If a desktop link fails, the component won’t silently send the prompt to a web app.
 
-The [proposed scheme](protocol/specification.md) has a stricter rule. A handler must let you edit or discard the draft before sending.
+The [proposed scheme](draft-romanko-promptto.md) has a stricter rule. A handler must let you edit or discard the draft before sending.

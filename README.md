@@ -2,9 +2,9 @@
 
 **Like `mailto:`, but for prompts.**
 
-[Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/protocol/specification.md)
+[Try the demo](https://promptto.link/) · [Run it locally](#development) · [Use the component](docs/component.md) · [Read the draft spec](docs/draft-romanko-promptto.md)
 
-![In the local demo, a reader chooses Claude from the Open in app menu. The next prompt already says Open in Claude.](docs/assets/demo.gif)
+![A reader chooses Claude from the Open in app menu. The next prompt already says Open in Claude.](docs/assets/demo.gif)
 
 ## Why?
 
@@ -24,7 +24,7 @@ This repo is a bridge. It gets us most of the way there with a few tradeoffs.
 
 - A [web component](docs/component.md) lets you put an **Open in app** button next to a prompt. It remembers the reader’s last choice of app in that site’s local storage.
 - An optional [domain resolver](docs/resolver.md) lets sites share that choice across domains without sharing the prompt.
-- A [draft proposal for `promptto:` links](docs/protocol/specification.md) could, if adopted, make this entire project obsolete.
+- A [draft proposal for `promptto:` links](docs/draft-romanko-promptto.md) could, if adopted, make this entire project obsolete.
 
 ## Getting started
 
@@ -95,7 +95,7 @@ A desktop link needs an installed app. If the link doesn’t work, **Copy prompt
 
 ## Development
 
-With [Nix](https://nixos.org/download/) and [devenv](https://devenv.sh/getting-started/) installed, run the following from the project root.
+Run these commands from the project root. The [devenv](https://devenv.sh/getting-started/) shell uses [Nix](https://nixos.org/download/) to provide Node.js 24. If you already have Node.js 24.2 or later and npm, skip the first command.
 
 ```sh
 devenv shell
@@ -109,6 +109,8 @@ Open the [demo](http://127.0.0.1:8000/), choose an app, and reload. Click **Rese
 
 See [Contributing](CONTRIBUTING.md) for tests and reporting instructions.
 
+promptto is available under the [MIT License](LICENSE).
+
 ## The `promptto:` proposal
 
 Here’s what I want to replace this project with.
@@ -119,4 +121,4 @@ Here’s what I want to replace this project with.
 
 Your device would open the link in your preferred app. You could edit the draft, send it, or close the window.
 
-The scheme is a [working draft](docs/protocol/specification.md). We’re [comparing existing proposals](docs/protocol/prior-art.md) before [asking IANA to register a name](docs/protocol/registration.md).
+This [individual draft](docs/draft-romanko-promptto.md) has not been submitted. See the [test cases](test/fixtures.json).
