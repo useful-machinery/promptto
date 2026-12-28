@@ -20,7 +20,7 @@ Run `npm run demo` to regenerate the README GIF in headless Chrome. The recorder
 | --- | --- |
 | `npm run build` | TypeScript, the component bundle and its 10 KiB gzip check, and the static resolver |
 | `npm run test:unit` | Build and DOM-free tests |
-| `npm test` | Build and all tests, including headless Chrome |
+| `npm test` | Build, type-check the workflow modules and run all tests, including headless Chrome |
 
 After installing dependencies, run `devenv test` from outside the shell for the browser-free checks.
 
@@ -44,6 +44,18 @@ nix-hash --flat --type sha256 result/index.html
 ```
 
 [`default.nix`](default.nix) reads the Nixpkgs pin from `devenv.lock` and verifies npm tarballs against `package-lock.json`. The `result` symlink points to the deployable directory. It contains only `index.html`, with the component and return page embedded. Compare the file hash across machines, since Nix store paths can differ by platform.
+
+## Deploy
+
+Run the [deploy workflow](.useful/workflows/deploy/workflow.yaml) from a trusted checkout with Git, Nix, devenv, Node.js and Wrangler on the host. Run `npm ci` first so Workshop can bundle Playwright for the smoke test. Supply `CLOUDFLARE_ACCOUNT_ID` and the dedicated `PROMPTTO_PAGES_TOKEN` through the operator environment. Keep the token out of the checkout.
+
+```sh
+useful-v1 workflow run start .useful/workflows/deploy/workflow.yaml --input commit="$(git rev-parse HEAD)"
+```
+
+Deploy clones the public repository, checks that the requested commit is the current head of `main`, runs CI and release, then checks `main` again. Only the upload step receives the Pages token. The workflow compares both live hostnames with the release hash and tests the demo, downloads and cross-site preference in a fresh browser.
+
+If verification fails after upload, the new deployment may already be serving traffic. Check the live hash before retrying. Revert a bad change on `main` and deploy the revert.
 
 ## Check an app
 

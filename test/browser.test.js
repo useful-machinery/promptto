@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { launchChrome } from "../scripts/chrome.js";
+import { launchChrome } from "../scripts/chrome.ts";
 
 test("standalone embeds in Chrome", async t => {
   const browser = await launchChrome();

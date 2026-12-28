@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webkit } from "playwright-core";
-import { launchChrome } from "../scripts/chrome.js";
+import { launchChrome } from "../scripts/chrome.ts";
 
 const first = "http://127.0.0.1:8000/";
 const resolver = "http://127.0.0.1:8001/";

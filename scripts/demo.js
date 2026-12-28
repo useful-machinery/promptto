@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import gifenc from "gifenc";
-import { launchChrome } from "./chrome.js";
+import { launchChrome } from "./chrome.ts";
 import { PNG } from "pngjs";
 import { buildSite } from "./resolver.js";
 

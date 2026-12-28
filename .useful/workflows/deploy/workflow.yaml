@@ -1,0 +1,41 @@
+name: deploy
+on_failure: conclude
+concurrency: { key: promptto-production }
+inputs:
+  commit: { type: text }
+tokens: [PROMPTTO_PAGES_TOKEN]
+steps:
+  - id: checkout
+    module: checkout.ts
+    with: { commit: "${{ inputs.commit }}" }
+  - id: ci
+    call: ../ci/workflow.yaml
+    with: { directory: "${{ checkout.outputs.directory }}" }
+  - id: release
+    call: ../release/workflow.yaml
+    with: { directory: "${{ checkout.outputs.directory }}" }
+  - id: preflight
+    module: preflight.ts
+    cwd: ${{ checkout.outputs.directory }}
+    with:
+      commit: ${{ inputs.commit }}
+      site: ${{ release.outputs.site }}
+      sha256: ${{ release.outputs.sha256 }}
+  - id: upload
+    module: upload.ts
+    tokens: [PROMPTTO_PAGES_TOKEN]
+    cwd: ${{ release.outputs.site }}
+    with:
+      commit: ${{ inputs.commit }}
+  - id: verify
+    module: verify.ts
+    with: { sha256: "${{ release.outputs.sha256 }}" }
+  - id: smoke
+    module: smoke.ts
+    cwd: ${{ checkout.outputs.directory }}
+  - id: cleanup
+    module: cleanup.ts
+    with: { directory: "${{ checkout.outputs.directory }}" }
+outputs:
+  commit: ${{ inputs.commit }}
+  sha256: ${{ release.outputs.sha256 }}

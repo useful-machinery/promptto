@@ -1,16 +1,16 @@
 name: release
+inputs:
+  directory: { type: text, default: "." }
 steps:
   - id: build
+    cwd: ${{ inputs.directory }}
     run: [nix-build, default.nix, --out-link, result]
   - id: reproduce
+    cwd: ${{ inputs.directory }}
     run: [nix-build, default.nix, --check, --no-out-link]
   - id: artifact
-    run: |
-      set -eu
-      site=$(readlink result)
-      hash=$(nix-hash --flat --type sha256 "$site/index.html")
-      printf '{"site":"%s","sha256":"%s"}\n' "$site" "$hash" > "$USEFUL_RESULT_FILE"
-    outputs: { site: text, sha256: text }
+    cwd: ${{ inputs.directory }}
+    module: artifact.ts
 outputs:
   site: ${{ artifact.outputs.site }}
   sha256: ${{ artifact.outputs.sha256 }}

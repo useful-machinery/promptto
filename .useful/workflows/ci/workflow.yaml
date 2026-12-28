@@ -1,10 +1,16 @@
 name: ci
+inputs:
+  directory: { type: text, default: "." }
 steps:
   - id: install
+    cwd: ${{ inputs.directory }}
     run: [devenv, shell, --, npm, ci, --ignore-scripts, --no-audit]
   - id: test
+    cwd: ${{ inputs.directory }}
     run: [devenv, shell, --, npm, test]
   - id: package
+    cwd: ${{ inputs.directory }}
     run: [nix-build, default.nix, --out-link, result-ci]
   - id: compare
+    cwd: ${{ inputs.directory }}
     run: [cmp, dist/site/index.html, result-ci/index.html]
