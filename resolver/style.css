@@ -55,6 +55,7 @@ prompt-to {
   font-size: 18px; line-height: 1.45; letter-spacing: -.012em;
 }
 .guide h2 { color: inherit; font: 38px/1.05 "Times New Roman", serif; letter-spacing: -.04em }
+.guide .version { margin: 8px 0 18px; color: var(--muted); font-size: 15px }
 .guide h3 { font-size: 18px; margin: 0 0 8px }
 .guide p + p { margin-top: 16px }
 .guide a, #defaults { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #98958e }
@@ -88,6 +89,7 @@ footer { border-top: 1px solid var(--rule); position: relative; color: var(--mut
   #about { margin-top: 40px }
   .guide { display: block; font-size: 16px; padding: 30px 0 }
   .guide h2 { margin-bottom: 18px; font-size: 32px }
+  .guide hgroup h2 { margin-bottom: 0 }
   pre:has(#code) { padding-right: 14px }
   pre.snippet { padding-top: 14px }
   footer { column-gap: 14px; font-size: 13px }

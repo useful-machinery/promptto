@@ -57,6 +57,16 @@ Deploy clones the public repository, checks that the requested commit is the cur
 
 If verification fails after upload, the new deployment may already be serving traffic. Check the live hash before retrying. Revert a bad change on `main` and deploy the revert.
 
+## Publish a version
+
+The component and return page share the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. The [resolver exchange](docs/resolver.md) must still work with older embeds. The Internet-Draft has its own revision number.
+
+1. Run `npm version patch --no-git-tag-version` (or `minor` or `major`). Commit both package files with the release changes and push to `main`.
+2. Write the release notes outside the checkout. Run the deploy workflow above for that commit. It tests the files, reproduces the build and checks the live downloads.
+3. From the same clean checkout with GitHub CLI authenticated, run `npm run release:github -- /path/to/notes.md`. This checks the remote commit, unused tag and both live site hashes. It then creates the GitHub release and tag at that commit with `promptto.js`, `promptto-return.html` and `SHA256SUMS`.
+
+If publication fails after deployment, check GitHub for a draft or an existing tag before retrying. Never move a published tag. To verify the downloaded assets, run `shasum -a 256 -c SHA256SUMS` alongside both files.
+
 ## Check an app
 
 Use a throwaway prompt. Include a line break, a plus sign and a non-ASCII character. Include a URL such as `https://example.org/?a=1&b=%20#ref` in the prompt and check that it arrives unchanged.

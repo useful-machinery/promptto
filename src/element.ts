@@ -36,7 +36,11 @@ function button(label: string, action: () => void, className = "", symbol?: Para
   return el;
 }
 
+declare const PROMPTTO_VERSION: string;
+
 class PromptTo extends HTMLElement {
+  static readonly version = PROMPTTO_VERSION;
+
   #controls = document.createElement("div");
   #main = button("Copy prompt", () => this.#write(), "pt-main");
   #toggle = button("", () => this.#toggleChoices(), "pt-toggle", "down");

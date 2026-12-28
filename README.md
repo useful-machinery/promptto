@@ -32,6 +32,8 @@ Use our [domain resolver](docs/resolver.md) at [promptto.link](https://promptto.
 
 Download both files from the [project page](https://promptto.link/#install) or run `npm ci` and `npm run build` to get them in `dist/`. Put `promptto.js` alongside your page and serve `promptto-return.html` at the root of your site.
 
+To pin a version, download both files from the same [GitHub release](https://github.com/useful-machinery/promptto/releases). To upgrade, replace the copies you serve. You can check the loaded version in the browser console with `customElements.get("prompt-to").version`.
+
 ```html
 <script type="module" src="./promptto.js"></script>
 

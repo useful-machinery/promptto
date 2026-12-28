@@ -2,10 +2,14 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { componentStyle } from "../src/styles.ts";
+import pkg from "../package.json" with { type: "json" };
+
+const { version } = pkg;
+const define = { PROMPTTO_VERSION: JSON.stringify(version) };
 
 const hash = text => "'sha256-" + createHash("sha256").update(text).digest("base64") + "'";
 async function bundle(entry, format = "iife") {
-  const result = await build({ entryPoints: [entry], bundle: true, minify: true, format, write: false });
+  const result = await build({ entryPoints: [entry], define, bundle: true, minify: true, format, write: false });
   return result.outputFiles[0].text;
 }
 
@@ -16,10 +20,10 @@ export async function buildSite() {
     readFile("resolver/promptto-return.html", "utf8"), readFile("LICENSE", "utf8")
   ]);
   // Use identical licensed files for the embedded downloads and the build output.
-  const component = js + "/*!\n" + license + "*/\n";
-  const callback = page + "<!--\n" + license + "-->\n";
+  const component = `/*! promptto v${version} */\n` + js + "/*!\n" + license + "*/\n";
+  const callback = `<!-- promptto v${version} -->\n` + page + "<!--\n" + license + "-->\n";
   const parts = {
-    css, resolver, component, site, callback: Buffer.from(callback).toString("base64"),
+    version, css, resolver, component, site, callback: Buffer.from(callback).toString("base64"),
     scripts: [resolver, component, site].map(hash).join(" "),
     styles: [css, componentStyle].map(hash).join(" ")
   };

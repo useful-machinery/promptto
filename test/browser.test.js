@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webkit } from "playwright-core";
+import pkg from "../package.json" with { type: "json" };
 import { launchChrome } from "../scripts/chrome.ts";
 
 const useWebKit = process.env.PROMPTTO_WEBKIT === "1";
@@ -351,6 +352,12 @@ test("the resolver landing page runs offline from a single file", async t => {
   });
   const url = "https://resolver.test/";
   await page.goto(url);
+  assert.equal(await page.evaluate(() => customElements.get("prompt-to").version), pkg.version);
+  assert.equal(await page.locator("#install .version a").getAttribute("href"),
+    "https://github.com/useful-machinery/promptto/releases/tag/v" + pkg.version);
+  for (const file of ["promptto.js", "promptto-return.html"]) {
+    assert.ok(readFileSync("dist/" + file, "utf8").split("\n")[0].includes("promptto v" + pkg.version));
+  }
   const example = page.locator("prompt-to");
   const button = name => page.getByRole("button", { name, exact: true });
   const initial = await example.innerText();
