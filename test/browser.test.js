@@ -352,6 +352,9 @@ test("the resolver landing page runs offline from a single file", async t => {
   });
   const url = "https://resolver.test/";
   await page.goto(url);
+  const maker = page.getByRole("link", { name: "a bit of Useful Machinery" });
+  assert.equal(await maker.getAttribute("href"), "https://usefulmachinery.com/");
+  assert.ok(await maker.isVisible());
   assert.equal(await page.evaluate(() => customElements.get("prompt-to").version), pkg.version);
   assert.equal(await page.locator("#install .version a").getAttribute("href"),
     "https://github.com/useful-machinery/promptto/releases/tag/v" + pkg.version);

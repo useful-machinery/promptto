@@ -12,6 +12,7 @@ pkgs.buildNpmPackage {
     root = ./.;
     fileset = pkgs.lib.fileset.unions [
       ./LICENSE
+      ./docs/assets/a-bit-of-useful-machinery.svg
       ./package.json
       ./package-lock.json
       ./tsconfig.json

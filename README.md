@@ -122,3 +122,9 @@ Here’s what I want to replace this project with.
 ```
 
 Your device would open the link in your preferred app. You could edit the draft, send it, or close the window.
+
+---
+
+<p align="center">
+  <a href="https://usefulmachinery.com/"><img src="docs/assets/a-bit-of-useful-machinery.svg" alt="a bit of Useful Machinery" width="160"></a>
+</p>

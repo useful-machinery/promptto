@@ -75,6 +75,9 @@ output { display: block; margin-top: 12px; color: var(--muted) }
 output:empty { display: none }
 #registry h3:nth-of-type(2) { margin-top: 36px }
 footer { border-top: 1px solid var(--rule); position: relative; color: var(--muted); padding: 24px 0 48px; gap: 12px 26px; font-size: 14px }
+.maker { margin-right: auto }
+.maker svg { display: block; fill: #1f2b25 }
+.maker .accent { fill: #d54c14 }
 #feedback { position: absolute; bottom: 12px }
 @media(max-width: 740px) {
   header { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 18px 5%; font-size: 14px }
@@ -93,6 +96,7 @@ footer { border-top: 1px solid var(--rule); position: relative; color: var(--mut
   pre:has(#code) { padding-right: 14px }
   pre.snippet { padding-top: 14px }
   footer { column-gap: 14px; font-size: 13px }
+  .maker { order: 1; margin: 14px calc(50% - 80px) 0 }
   #copy { position: static; margin-left: auto; padding: 12px }
   pre { padding: 0 14px 16px; font-size: 14px }
 }
