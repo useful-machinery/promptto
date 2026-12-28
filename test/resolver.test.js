@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { chromium, webkit } from "playwright-core";
+import { webkit } from "playwright-core";
+import { launchChrome } from "../scripts/chrome.js";
 
 const first = "http://127.0.0.1:8000/";
 const resolver = "http://127.0.0.1:8001/";
@@ -14,7 +15,7 @@ const useWebKit = process.env.PROMPTTO_WEBKIT === "1";
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 
 test("same-tab resolver in " + (useWebKit ? "WebKit" : "Chrome"), async t => {
-  const browser = useWebKit ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
+  const browser = useWebKit ? await webkit.launch() : await launchChrome();
   t.after(() => browser.close());
   const context = await browser.newContext();
   context.setDefaultTimeout(5000);

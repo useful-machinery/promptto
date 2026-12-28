@@ -7,6 +7,10 @@
     pkgs.xml2rfc
   ];
 
+  env = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    PROMPTTO_CHROMIUM = "${pkgs.chromium}/bin/chromium";
+  };
+
   scripts.build-draft.exec = ''
     set -eu
     mkdir -p dist

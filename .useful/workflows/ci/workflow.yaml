@@ -1,0 +1,10 @@
+name: ci
+steps:
+  - id: install
+    run: [devenv, shell, --, npm, ci, --ignore-scripts, --no-audit]
+  - id: test
+    run: [devenv, shell, --, npm, test]
+  - id: package
+    run: [nix-build, default.nix, --out-link, result-ci]
+  - id: compare
+    run: [cmp, dist/site/index.html, result-ci/index.html]

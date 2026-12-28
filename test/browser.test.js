@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { chromium } from "playwright-core";
+import { launchChrome } from "../scripts/chrome.js";
 
 test("standalone embeds in Chrome", async t => {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await launchChrome();
   t.after(() => browser.close());
   async function load(mode) {
     const page = await browser.newPage({ javaScriptEnabled: mode !== "disabled" });
@@ -297,7 +297,7 @@ test("standalone embeds in Chrome", async t => {
 });
 
 test("the resolver landing page runs offline from a single file", async t => {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await launchChrome();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(3500);

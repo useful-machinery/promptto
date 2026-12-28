@@ -2,7 +2,7 @@
 
 ## Run the demo
 
-Run these commands from the project root with Nix and devenv installed. The shell provides Node.js 24 and npm. The full browser suite uses Google Chrome from the host.
+Run these commands from the project root with Nix and devenv installed. The shell provides Node.js 24, npm and, on Linux, Chromium. On macOS, install Google Chrome. Set `PROMPTTO_CHROMIUM` to use another Chromium executable.
 
 ```sh
 devenv shell
@@ -22,7 +22,28 @@ Run `npm run demo` to regenerate the README GIF in headless Chrome. The recorder
 | `npm run test:unit` | Build and DOM-free tests |
 | `npm test` | Build and all tests, including headless Chrome |
 
-After installing dependencies, run `devenv test` from outside the shell for the browser-free checks. `devenv.lock` pins the shell inputs and `package-lock.json` pins JavaScript dependencies. A separate Nix derivation for release artifacts is still planned.
+After installing dependencies, run `devenv test` from outside the shell for the browser-free checks.
+
+## CI and release
+
+Run the Workshop workflows from the repository root in a clean checkout of the revision you want to test.
+
+```sh
+useful-v1 workflow run start .useful/workflows/ci/workflow.yaml
+useful-v1 workflow run start .useful/workflows/release/workflow.yaml
+```
+
+CI installs the locked dependencies, runs `npm test` and compares the tested page in `dist/site/` byte for byte with the Nix build. Release builds the site, forces a rebuild and reports the output directory and SHA-256 of `index.html`. Run CI first. Release has no browser dependency and publishes nothing.
+
+To reproduce the release with Nix alone, run these commands from the same revision.
+
+```sh
+nix-build default.nix
+nix-build default.nix --check --no-out-link
+nix-hash --flat --type sha256 result/index.html
+```
+
+[`default.nix`](default.nix) reads the Nixpkgs pin from `devenv.lock` and verifies npm tarballs against `package-lock.json`. The `result` symlink points to the deployable directory. It contains only `index.html`, with the component and return page embedded. Compare the file hash across machines, since Nix store paths can differ by platform.
 
 ## Check an app
 

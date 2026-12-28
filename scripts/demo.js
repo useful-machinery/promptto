@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import gifenc from "gifenc";
-import { chromium } from "playwright-core";
+import { launchChrome } from "./chrome.js";
 import { PNG } from "pngjs";
 import { buildSite } from "./resolver.js";
 
 const { html } = await buildSite();
 assert.ok(html.includes("window.location.assign("), "Native launch interception needs updating");
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await launchChrome();
 try {
   // Run a local copy with the native launch intercepted, including on the second click.
   const page = await browser.newPage({ viewport: { width: 800, height: 520 }, bypassCSP: true });
