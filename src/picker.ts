@@ -1,7 +1,14 @@
 import { createPreference } from "./preference.js";
-import type { ProviderId } from "./providers.js";
+import { connect } from "./shared.js";
+import { mobile, type ProviderId } from "./providers.js";
 
-const caches = new Map<string, ReturnType<typeof createPreference>>();
+function endpoint(url: URL) {
+  const cache = createPreference(() => localStorage, "promptto.cache:" + url.href);
+  const handler = new URL("resolve/", url.href.endsWith("/") ? url : url.href + "/");
+  return { cache, handler, shared: connect(handler) };
+}
+
+const caches = new Map<string, ReturnType<typeof endpoint>>();
 
 export function loopback(hostname: string) {
   return ["127.0.0.1", "localhost", "[::1]"].includes(hostname);
@@ -11,59 +18,56 @@ export function picker(value: string) {
   const url = new URL(value);
   if (url.origin === location.origin || url.username || url.password || url.search || url.hash ||
       !(url.protocol === "https:" || (loopback(url.hostname) && url.protocol === "http:"))) {
-    throw new Error("Use a separate HTTPS origin without credentials, query or fragment.");
+    throw new Error("Invalid resolver URL.");
   }
   let cache = caches.get(url.href);
   if (!cache) {
-    cache = createPreference(() => localStorage, "promptto.cache:" + url.href);
+    cache = endpoint(url);
     caches.set(url.href, cache);
   }
-  return { url, cache };
+  return cache;
 }
 
-const key = "promptto.pending";
-
-// Bind the return to this exact page and draft without storing either as text.
-async function fingerprint(draft: string) {
-  const bytes = new TextEncoder().encode(location.href + "\0" + draft);
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).join(".");
-}
-
-export async function requestProvider(host: HTMLElement, url: URL, draft: string,
-    allowed: ProviderId[], selected: ProviderId | undefined, signal: AbortSignal, launched: boolean) {
-  if (window !== top || !crypto.subtle || !crypto.randomUUID) return false;
-  const token = crypto.randomUUID();
-  const index = Array.from(document.querySelectorAll("prompt-to")).indexOf(host);
-  if (index < 0) return false;
-  try {
-    const hash = await fingerprint(draft);
-    if (signal.aborted) return false;
-    sessionStorage.setItem(key, JSON.stringify({ token, index, hash, resolver: url.href,
-      allowed, selected, launched, expires: Date.now() + 60000 }));
-    const link = document.createElement("a");
-    link.referrerPolicy = "origin";
-    link.target = "_self";
-    link.href = url.href + "#" + new URLSearchParams({ token, apps: allowed.join(","), app: selected ?? "" });
-    link.click();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function returnedProvider(host: HTMLElement, url: URL, draft: string) {
-  try {
-    const pending = JSON.parse(sessionStorage.getItem(key) || "null");
-    if (!pending || document.querySelectorAll("prompt-to")[pending.index] !== host) return;
-    sessionStorage.removeItem(key);
-    if (pending.launched) return;
-    if (pending.resolver !== url.href || pending.expires < Date.now() ||
-        pending.hash !== await fingerprint(draft)) return;
-    const { selected, result } = pending;
-    if (result === undefined) return { id: undefined, local: true, interrupted: true };
-    if (result && (!pending.allowed.includes(result) || (selected && result !== selected))) return;
-    return { id: result || selected, local: !result };
-  } catch {
-    return;
-  }
+// Open in the click handler. Detach the opener before loading third-party code.
+// The resolver receives only a nonce, the publisher origin and an optional ID.
+export function requestProvider(url: URL, selected: ProviderId | undefined, signal: AbortSignal) {
+  return new Promise<string | null>(resolve => {
+    if (!crypto.randomUUID || window !== top || window.crossOriginIsolated ||
+        matchMedia("(pointer: coarse)").matches || mobile) return resolve(null);
+    let popup: Window | null = null;
+    const token = crypto.randomUUID();
+    const finish = (id: string | null) => {
+      clearInterval(timer);
+      window.removeEventListener("message", receive);
+      signal.removeEventListener("abort", cancel);
+      resolve(id);
+      if (id === null) { try { popup?.close(); } catch {} }
+    };
+    const cancel = () => finish(null);
+    function receive({ source, origin, data }: MessageEvent) {
+      if (Date.now() < expires && source === popup && origin === url.origin &&
+          data?.token === token && typeof data.id === "string")
+        finish(data.id);
+    }
+    // Once detached, the child cannot notify window.opener that it is ready.
+    // Retry only against the exact origin until its one-shot listener responds.
+    const expires = Date.now() + 6000;
+    const timer = setInterval(() => {
+      try {
+        if (!popup || popup.closed || Date.now() >= expires) return cancel();
+        popup.postMessage({ token, selected }, url.origin);
+      } catch { cancel(); }
+    }, 80);
+    try {
+      popup = window.open("", "_blank", "popup,width=380,height=240");
+      if (!popup) return cancel();
+      popup.opener = null;
+      const link = popup.document.createElement("a");
+      link.referrerPolicy = "no-referrer";
+      link.href = url.href + "#" + new URLSearchParams({ popup: token, origin: location.origin });
+      window.addEventListener("message", receive);
+      signal.addEventListener("abort", cancel);
+      link.click();
+    } catch { cancel(); }
+  });
 }

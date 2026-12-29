@@ -19,7 +19,6 @@ function landingPage() {
     link.hidden = false;
   }
   download("download", component, "text/javascript");
-  download("return", atob(byId("callback").textContent!), "text/html");
 
   const example = document.querySelector<Example>("prompt-to")!;
   const prompts = [

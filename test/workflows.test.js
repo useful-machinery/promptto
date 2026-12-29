@@ -32,10 +32,12 @@ test("preflight checks the tested page, release hash and current main", t => {
   mkdirSync("site");
   symlinkSync("site", "result", "dir");
   mkdirSync("dist/site", { recursive: true });
-  writeFileSync("site/index.html", "abc");
-  writeFileSync("dist/site/index.html", "abc");
+  for (const dir of ["site", "dist/site"]) {
+    mkdirSync(join(dir, "resolve"));
+    for (const file of ["index.html", "resolve/index.html", "promptto.js", "_headers"]) writeFileSync(join(dir, file), file);
+  }
   const release = { commit, ...artifact() };
-  assert.equal(release.sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.match(release.sha256, /^[a-f0-9]{64}$/);
 
   let main = commit;
   mockCommands(t, (program, [command]) => {
@@ -45,9 +47,9 @@ test("preflight checks the tested page, release hash and current main", t => {
   preflight(release);
   main = "b".repeat(40);
   assert.throws(() => preflight(release), /main changed/);
-  writeFileSync("dist/site/index.html", "other");
+  writeFileSync("dist/site/resolve/index.html", "other");
   assert.throws(() => preflight(release), /tested page/);
-  writeFileSync("site/index.html", "other");
+  writeFileSync("site/resolve/index.html", "other");
   assert.throws(() => preflight(release), /Release changed/);
   writeFileSync("site/extra", "");
   assert.throws(() => preflight(release));

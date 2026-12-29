@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>promptto · Preference test</title>
+<style>
+  body{max-width:46rem;margin:8vh auto;padding:0 5vw;color:#191411;background:#f8f8f6;font:17px/1.5 system-ui}
+  nav,footer{display:flex;gap:1em;flex-wrap:wrap;font-size:15px}
+  a,button{color:inherit} [aria-current]{font-weight:bold;text-decoration:none}
+  h1{font:3rem/1 'Times New Roman',serif;letter-spacing:-.04em}
+  main{border-block:1px solid #ccc;padding:2rem 0;margin:2rem 0}
+  prompt-to{display:block;font:2.5rem/1.1 'Times New Roman',serif;letter-spacing:-.035em;--promptto-accent:#191411}
+  prompt-to .promptto-controls{font:1rem system-ui;letter-spacing:normal}
+  output{display:block;font-size:15px;color:#635d58;margin-top:1.5em}
+  footer button{border:0;background:none;font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+</style>
+<nav>
+  <a href="http://marketing.promptto.localhost:PORT/preferences">Marketing</a>
+  <a href="http://docs.promptto.localhost:PORT/preferences">Docs</a>
+  <a href="http://localhost:PORT/preferences">Independent site</a>
+  <a href="http://localhost:PORT/preferences?popup">Popup only</a>
+</nav>
+<h1></h1>
+<p>Pick an app with ▾, then switch sites above. These buttons open real apps.</p>
+<main>
+  <prompt-to resolver="http://127.0.0.1:PORT/">Write a resignation letter from the moon to the tides.</prompt-to>
+  <output></output>
+</main>
+<p>Named buttons open the displayed app directly. Popup only blocks the iframe. Type something below to check that the page stays intact.</p>
+<label>Unsaved note <input autocomplete="off"></label>
+<footer>
+  <button>Clear this site’s preference</button>
+  <a href="http://127.0.0.1:PORT/">Resolver demo and reset</a>
+</footer>
+<script>
+  const current = Array.from(document.links).find(link => link.href === location.href);
+  current?.setAttribute("aria-current", "page");
+  document.querySelector("h1").textContent = current?.textContent ?? "Preference test";
+  const example = document.querySelector("prompt-to");
+  const output = document.querySelector("output");
+  function update() {
+    output.textContent = example.querySelector(".pt-main")?.textContent === "Open in app"
+      ? "No local preference." : "The next click opens this app directly.";
+  }
+  new MutationObserver(update).observe(example, {childList: true, subtree: true});
+  document.querySelector("footer button").onclick = () => example.resetPreference();
+</script>
+<script type="module" src="/promptto.js"></script>
+</html>

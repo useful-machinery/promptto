@@ -1,12 +1,12 @@
-import { componentStyle } from "./styles.js";
+import { domainCookie } from "./shared.js";
 import { icon } from "./icons.js";
-import { picker, requestProvider, returnedProvider } from "./picker.js";
+import { picker, requestProvider } from "./picker.js";
 import { formatDraft } from "./draft.js";
 import { createPreference } from "./preference.js";
 import { linksForDraft, listProviders, type ProviderId } from "./providers.js";
 
 function readDraft(host: HTMLElement, controls: HTMLElement) {
-  const invalid = new Error("Use one text prompt or one read-only textarea.");
+  const invalid = new Error("Use text or a read-only textarea.");
   let text: string | undefined;
   for (const node of host.childNodes) {
     if (node === controls || node.nodeType === Node.COMMENT_NODE) continue;
@@ -37,6 +37,7 @@ function button(label: string, action: () => void, className = "", symbol?: Para
 }
 
 declare const PROMPTTO_VERSION: string;
+declare const PROMPTTO_STYLE: string;
 
 class PromptTo extends HTMLElement {
   static readonly version = PROMPTTO_VERSION;
@@ -50,7 +51,6 @@ class PromptTo extends HTMLElement {
   #back?: () => void;
   #version = 0;
   #pending?: AbortController;
-  #interrupted?: string;
   #observer = new MutationObserver(records => {
     if (records.some(record => !this.#controls.contains(record.target))) this.#refresh();
   });
@@ -59,13 +59,16 @@ class PromptTo extends HTMLElement {
     super();
     this.#controls.className = "promptto-controls";
     this.#status.setAttribute("role", "status");
-    this.#toggle.setAttribute("aria-label", "Choose assistant");
     this.#panel.className = "pt-panel";
     this.#panel.hidden = true;
     this.#panel.id = "promptto-options-" + ++panelId;
     this.#panel.setAttribute("role", "group");
-    this.#panel.setAttribute("aria-label", "Prompt actions");
     this.#panel.popover = "manual";
+    // WebKit can synthesize mousedown after touchend and focus the enclosing
+    // dialog before click, even though the original pointer has already lifted.
+    this.#panel.onmousedown = e => {
+      if (e.target instanceof Element && e.target.closest("button")) e.preventDefault();
+    };
     this.#toggle.setAttribute("aria-controls", this.#panel.id);
     this.#controls.append(this.#main, this.#toggle, this.#panel, this.#status);
     this.#controls.onkeydown = e => {
@@ -155,8 +158,11 @@ class PromptTo extends HTMLElement {
 
   resetPreference() {
     const endpoint = this.getAttribute("resolver");
-    const store = endpoint === null ? this.#preference : picker(endpoint).cache;
-    const cleared = store.save(null);
+    const resolver = endpoint === null ? undefined : picker(endpoint);
+    if (resolver) {
+      resolver.shared?.ignore();
+    } else if (!this.#preview) domainCookie(this, null);
+    const cleared = (resolver?.cache ?? this.#preference).save(null);
     changes.dispatchEvent(new Event("change"));
     return cleared;
   }
@@ -178,18 +184,24 @@ class PromptTo extends HTMLElement {
     document.removeEventListener("DOMContentLoaded", this.#mount);
     this.#observer.disconnect();
     changes.removeEventListener("change", this.#refresh);
+    window.removeEventListener("pagehide", this.#refresh);
     window.removeEventListener("pageshow", this.#resume);
     window.removeEventListener("storage", this.#refresh);
   }
 
+  #resume = (event: PageTransitionEvent) => {
+    if (event.persisted) this.#refresh();
+  };
+
   #mount = () => {
     this.append(this.#controls);
     changes.addEventListener("change", this.#refresh);
+    window.addEventListener("pagehide", this.#refresh);
     window.addEventListener("pageshow", this.#resume);
     window.addEventListener("storage", this.#refresh);
     this.#observer.observe(this, {
       childList: true, characterData: true, subtree: true,
-      attributes: true, attributeFilter: ["readonly", "clients", "preview", "resolver"]
+      attributes: true, attributeFilter: ["readonly", "clients", "preview", "resolver", "cookie-domain"]
     });
     this.#refresh();
   };
@@ -198,13 +210,14 @@ class PromptTo extends HTMLElement {
     const draft = readDraft(this, this.#controls);
     const clients = this.getAttribute("clients");
     const endpoint = this.getAttribute("resolver");
-    const resolver = endpoint === null ? undefined : picker(endpoint);
-    const choices = !resolver && this.#preview
+    const choices = endpoint === null && this.#preview
       ? this.providers.map(p => ({ ...p, url: undefined }))
       : linksForDraft(draft, clients);
-    const saved = choices.length ? (resolver?.cache ?? this.#preference).read(clients) : undefined;
-    return { draft, choices, resolver: choices.length ? resolver : undefined,
-      saved: choices.find(p => p.id === saved?.id) };
+    const resolver = endpoint !== null && choices.length ? picker(endpoint) : undefined;
+    const saved = choices.length && (resolver?.cache ?? this.#preference).read(clients)?.id;
+    const cookie = !resolver && !this.#preview && choices.length && domainCookie(this);
+    return { draft, choices, resolver, shared: resolver?.shared,
+      saved: choices.find(p => p.id === cookie) ?? choices.find(p => p.id === saved) };
   }
 
   #refresh = () => {
@@ -215,7 +228,18 @@ class PromptTo extends HTMLElement {
     this.#status.textContent = "";
     try {
       const state = this.#read();
-      const saved = state.saved;
+      const { saved, shared, resolver, choices } = state;
+      if (resolver && shared?.pending) {
+        const version = this.#version;
+        shared.read.then(id => {
+          if (!id || version !== this.#version || !this.#panel.hidden) return;
+          const choice = choices.find(p => p.id === id);
+          if (choice) {
+            resolver.cache.save(choice.id);
+            this.#refresh();
+          }
+        });
+      }
       this.#main.hidden = false;
       const hasApps = state.choices.length > 0;
       this.#main.replaceChildren(icon(saved?.id ?? (hasApps ? "open" : "copy")),
@@ -223,7 +247,7 @@ class PromptTo extends HTMLElement {
       this.#main.removeAttribute("aria-controls");
       this.#main.removeAttribute("aria-expanded");
       if (!hasApps) this.#main.onclick = () => this.#write();
-      else if (saved) this.#main.onclick = state.resolver ? () => this.#route() : () => this.#choose(saved.id);
+      else if (saved) this.#main.onclick = () => this.#choose(saved.id);
       else {
         this.#main.setAttribute("aria-controls", this.#panel.id);
         this.#main.setAttribute("aria-expanded", "false");
@@ -242,7 +266,7 @@ class PromptTo extends HTMLElement {
     }
   };
 
-  #toggleChoices(last = false, trigger = this.#toggle) {
+  #toggleChoices(last = false, trigger = this.#toggle, local = false) {
     if (this.#toggle.getAttribute("aria-expanded") === "true") {
       this.#close(true);
       return;
@@ -252,7 +276,7 @@ class PromptTo extends HTMLElement {
     this.#trigger = trigger;
     // The named main action already occupies one of the four visible app slots.
     const alternatives = state.choices.filter(p => p.id !== state.saved?.id);
-    const limit = visibleAppLimit - Number(!!state.saved);
+    const limit = state.saved ? visibleAppLimit - 1 : visibleAppLimit;
     const render = (overflow: boolean) => {
       this.#panel.replaceChildren();
       this.#panel.setAttribute("aria-label", overflow ? "More apps" : "Prompt actions");
@@ -261,7 +285,7 @@ class PromptTo extends HTMLElement {
       const items = overflow ? alternatives.slice(limit) : alternatives.slice(0, limit);
       for (const p of items) {
         this.#panel.append(button("Open in " + p.name, () => {
-          if (state.resolver) this.#route(p.id);
+          if (state.resolver) this.#route(p.id, local);
           else this.#choose(p.id);
         }, "", p.id));
       }
@@ -291,72 +315,79 @@ class PromptTo extends HTMLElement {
     this.#focusEdge(last);
   }
 
-  async #route(selected?: ProviderId) {
+  async #route(selected?: ProviderId, local = false) {
     const state = this.#refresh();
-    if (!state?.resolver) return;
-    const choice = selected && state.choices.find(p => p.id === selected);
+    if (!state?.resolver || (!selected && state.saved)) return;
+    state.shared?.ignore();
+    const choice = state.choices.find(p => p.id === selected);
     if (selected && !choice) return;
     this.#main.focus();
-    if (!selected && state.saved?.url) return this.#launch(state.saved.url, state.saved.name);
-    if (this.#interrupted === state.resolver.url.href) return this.#complete(state.draft, selected, true);
-    // A desktop protocol handler needs the original click, before the page navigates.
-    const launched = !!choice?.url && !choice.url.startsWith("https://");
-    if (launched) this.#complete(state.draft, selected, false);
+    const { resolver, shared, draft } = state;
+    const page = location.href;
     const pending = this.#pending = new AbortController();
-    const leaving = await requestProvider(this, state.resolver.url, state.draft,
-      state.choices.map(p => p.id), selected, pending.signal, launched);
-    if (!leaving && !pending.signal.aborted && !launched) this.#complete(state.draft, selected, true);
-  }
-
-  #resume = async () => {
-    const state = this.#refresh();
-    if (!state?.resolver) return;
-    const version = this.#version;
-    const result = await returnedProvider(this, state.resolver.url, state.draft);
-    if (!result || version !== this.#version) return;
-    // Back or a stripped referrer must not trap the reader in another round trip.
-    if (result.interrupted) this.#interrupted = state.resolver.url.href;
-    this.#complete(state.draft, result.id, result.local);
-  };
-
-  #complete(draft: string, id: ProviderId | undefined, local: boolean) {
-    const state = this.#refresh();
-    if (!state?.resolver || state.draft !== draft) return;
-    this.#main.focus();
-    if (!id) return this.#toggleChoices(false, this.#main);
-    const choice = state.choices.find(p => p.id === id);
-    if (!choice?.url) return;
-    const persisted = state.resolver.cache.save(id);
+    const result = local ? null : shared?.ready
+      ? await shared.request(selected)
+      : await requestProvider(resolver.handler, selected, pending.signal);
+    if (pending.signal.aborted || page !== location.href || this.#refresh()?.draft !== draft) return;
+    const app = choice ?? state.choices.find(p => p.id === result);
+    if (!app?.url) {
+      this.#toggleChoices(false, this.#main, result === null);
+      if (result === null) this.#status.textContent = "Choose an app for this site.";
+      return;
+    }
+    const saved = resolver.cache.save(app.id);
     changes.dispatchEvent(new Event("change"));
-    if (!persisted) this.#status.textContent = "Remembered for this page only. ";
-    else if (local) this.#status.textContent = "Remembered on this site only. ";
-    this.#launch(choice.url, choice.name);
+    if (!saved) this.#status.textContent = "Remembered for this page only. ";
+    else if (selected && result !== selected) this.#status.textContent = "Saved on this site only. ";
+    this.#launch(app.url, app.name, true);
   }
 
-  #launch(url: string, name: string) {
+  #launch(url: string, name: string, preserve = false) {
+    const activated = navigator.userActivation?.isActive;
     this.#status.textContent += "Opening " + name + "…";
-    this.#clearFeedback();
     if (url.startsWith("https://")) {
       const link = document.createElement("a");
       link.rel = "noreferrer";
       link.href = url;
+      if (preserve) {
+        link.target = "_blank";
+        if (!activated) {
+          link.textContent = "Continue to " + name;
+          this.#status.replaceChildren(link);
+          return;
+        }
+      }
       link.click();
     } else {
       window.location.assign(url);
+      if (preserve && !activated) {
+        const retry = document.createElement("a");
+        retry.href = url;
+        retry.textContent = "Try " + name + " directly";
+        this.#status.append(" ", retry);
+        return;
+      }
     }
+    this.#clearFeedback();
   }
 
   #save(id: ProviderId) {
+    if (!this.#preview) domainCookie(this, id);
     const stored = this.#preference.save(id);
     changes.dispatchEvent(new Event("change"));
-    if (!stored) this.#status.textContent = "Remembered for this page only.";
+    if (!stored) this.#status.textContent = "Remembered for this page only. ";
   }
 
   #choose(id: ProviderId) {
     const state = this.#refresh();
     const choice = state?.choices.find(p => p.id === id);
     if (!state || !choice) return;
-    if (state.resolver) return;
+    // The visible name is a promise. Launch it in the original click even if
+    // a different site has changed the shared preference.
+    if (state.resolver) {
+      if (choice.url) this.#launch(choice.url, choice.name, true);
+      return;
+    }
     if (state.saved?.id !== id) this.#save(id);
     this.#main.focus();
     if (this.#preview) {
@@ -378,15 +409,6 @@ class PromptTo extends HTMLElement {
     }, 3000);
   }
 
-  async #copyDraft(draft: string) {
-    try {
-      await navigator.clipboard.writeText(draft);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   async #write() {
     if (this.#toggle.getAttribute("aria-expanded") === "true") this.#close(true);
     const version = ++this.#version;
@@ -398,20 +420,20 @@ class PromptTo extends HTMLElement {
       return;
     }
     this.#status.textContent = "";
-    const success = await this.#copyDraft(text);
-    if (version !== this.#version) return;
-    if (success) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (version !== this.#version) return;
       this.#status.textContent = "Prompt copied.";
       this.#clearFeedback();
-    } else {
-      this.#status.textContent = "Select the draft above and copy manually.";
+    } catch {
+      if (version === this.#version) this.#status.textContent = "Copy the prompt manually.";
     }
   }
 }
 
 if (!customElements.get("prompt-to")) {
   const style = document.createElement("style");
-  style.textContent = componentStyle;
+  style.textContent = PROMPTTO_STYLE;
   document.head.append(style);
   customElements.define("prompt-to", PromptTo);
 }

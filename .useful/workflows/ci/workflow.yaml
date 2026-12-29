@@ -13,4 +13,4 @@ steps:
     run: [nix-build, default.nix, --out-link, result-ci]
   - id: compare
     cwd: ${{ inputs.directory }}
-    run: [cmp, dist/site/index.html, result-ci/index.html]
+    run: [diff, -r, dist/site, result-ci]

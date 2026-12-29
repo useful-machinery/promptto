@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { launchChrome } from "../../../scripts/chrome.ts";
 
@@ -23,27 +22,23 @@ export default async function smoke() {
     await button("Open in app").click();
     await button("Open in Claude").waitFor();
     await page.keyboard.press("Escape");
-    for (const [id, file] of [["download", "promptto.js"], ["return", "promptto-return.html"]]) {
-      const pending = page.waitForEvent("download");
-      await page.locator("#" + id).click();
-      const download = await pending;
-      assert.equal(download.suggestedFilename(), file);
-      assert.ok(readFileSync(await download.path()).equals(readFileSync("dist/" + file)), file);
-    }
+    const pending = page.waitForEvent("download");
+    await page.locator("#download").click();
+    const download = await pending;
+    assert.equal(download.suggestedFilename(), "promptto.js");
+    assert.ok(readFileSync(await download.path()).equals(readFileSync("dist/promptto.js")));
 
-    // Exercise the live resolver without launching an app or sending a prompt.
+    // An empty preference opens the chooser without launching an app.
     await page.route("https://publisher.test/**", route => route.fulfill({
-      contentType: "text/html", body: '<a href="https://promptto.link/">Resolve</a>'
+      contentType: "text/html", headers: { "Content-Security-Policy": "frame-src 'none'" },
+      body: '<script type="module" src="https://promptto.link/promptto.js"></script>' +
+        '<prompt-to resolver="https://promptto.link/">Test</prompt-to>'
     }));
-    for (const app of ["claude", ""]) {
-      const token = randomUUID();
-      await page.goto("https://publisher.test/");
-      await page.locator("a").evaluate((a, hash) => a.setAttribute("href", "https://promptto.link/#" + hash), new URLSearchParams({
-        token, apps: "claude,cursor", app
-      }).toString());
-      await page.locator("a").click();
-      await page.waitForURL("https://publisher.test/promptto-return.html#" + token + ":claude");
-    }
+    await page.goto("https://publisher.test/");
+    await button("Open in app").click();
+    await button("Open in Claude").waitFor();
+    assert.equal(await page.getByRole("status").textContent(), "");
+    assert.equal(page.url(), "https://publisher.test/");
     assert.deepEqual(errors, []);
     console.log("Verified the demo, downloads and cross-site preference.");
   } finally {

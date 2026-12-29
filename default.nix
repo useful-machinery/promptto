@@ -25,6 +25,6 @@ pkgs.buildNpmPackage {
   npmDeps = pkgs.importNpmLock { npmRoot = ./.; };
   npmConfigHook = pkgs.importNpmLock.npmConfigHook;
   installPhase = ''
-    install -Dm444 dist/site/index.html "$out/index.html"
+    cp -r dist/site "$out"
   '';
 }

@@ -358,9 +358,7 @@ test("the resolver landing page runs offline from a single file", async t => {
   assert.equal(await page.evaluate(() => customElements.get("prompt-to").version), pkg.version);
   assert.equal(await page.locator("#install .version a").getAttribute("href"),
     "https://github.com/useful-machinery/promptto/releases/tag/v" + pkg.version);
-  for (const file of ["promptto.js", "promptto-return.html"]) {
-    assert.ok(readFileSync("dist/" + file, "utf8").split("\n")[0].includes("promptto v" + pkg.version));
-  }
+  assert.ok(readFileSync("dist/promptto.js", "utf8").split("\n")[0].includes("promptto v" + pkg.version));
   const example = page.locator("prompt-to");
   const button = name => page.getByRole("button", { name, exact: true });
   const initial = await example.innerText();
@@ -391,13 +389,11 @@ test("the resolver landing page runs offline from a single file", async t => {
   await button("Copy").click();
   assert.ok((await page.evaluate(() => window.writes.at(-1))).includes(opening + ">"));
   await button("Open in app").waitFor();
-  for (const file of ["promptto.js", "promptto-return.html"]) {
-    const download = page.waitForEvent("download");
-    await page.locator(`[download="${file}"]`).click();
-    const saved = await download;
-    assert.equal(saved.suggestedFilename(), file);
-    assert.deepEqual(readFileSync(await saved.path()), readFileSync("dist/" + file));
-  }
+  const download = page.waitForEvent("download");
+  await page.locator('[download="promptto.js"]').click();
+  const saved = await download;
+  assert.equal(saved.suggestedFilename(), "promptto.js");
+  assert.deepEqual(readFileSync(await saved.path()), readFileSync("dist/site/promptto.js"));
   for (const fragment of ["#install", "#registry"]) {
     await page.goto(url + fragment);
     await page.locator(fragment).waitFor({ state: "visible" });

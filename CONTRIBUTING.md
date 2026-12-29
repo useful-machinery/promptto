@@ -10,7 +10,7 @@ npm ci
 npm run dev
 ```
 
-The [landing page](http://127.0.0.1:8000/) doubles as the [domain resolver](docs/resolver.md). The dev server rebuilds it on each request. Refresh to see your changes. Run `npm run build` to write the deployable page to `dist/site/index.html`.
+The [landing page](http://127.0.0.1:8000/) shares its preference with the [domain resolver](docs/resolver.md) at `/resolve/`. The dev server rebuilds it on each request. Refresh to see your changes. Run `npm run build` to write the deployable files to `dist/site/`.
 
 Run `npm run demo` to regenerate the README GIF in headless Chrome. The recorder intercepts the Claude links and displays their text in a simulated composer. Both prompts stay local.
 
@@ -33,17 +33,17 @@ useful-v1 workflow run start .useful/workflows/ci/workflow.yaml
 useful-v1 workflow run start .useful/workflows/release/workflow.yaml
 ```
 
-CI installs the locked dependencies, runs `npm test` and compares the tested page in `dist/site/` byte for byte with the Nix build. Release builds the site, forces a rebuild and reports the output directory and SHA-256 of `index.html`. Run CI first. Release has no browser dependency and publishes nothing.
+CI installs the locked dependencies, runs `npm test` and compares the tested files in `dist/site/` byte for byte with the Nix build. Release builds the site, forces a rebuild and reports the output directory and combined SHA-256 of the three public files. Run CI first. Release has no browser dependency and publishes nothing.
 
 To reproduce the release with Nix alone, run these commands from the same revision.
 
 ```sh
 nix-build default.nix
 nix-build default.nix --check --no-out-link
-nix-hash --flat --type sha256 result/index.html
+node --input-type=module -e 'import artifact from "./.useful/workflows/release/artifact.ts"; console.log(artifact().sha256)'
 ```
 
-[`default.nix`](default.nix) reads the Nixpkgs pin from `devenv.lock` and verifies npm tarballs against `package-lock.json`. The `result` symlink points to the deployable directory. It contains only `index.html`, with the component and return page embedded. Compare the file hash across machines, since Nix store paths can differ by platform.
+[`default.nix`](default.nix) reads the Nixpkgs pin from `devenv.lock` and verifies npm tarballs against `package-lock.json`. The `result` symlink points to the deployable directory. It contains the landing page, hosted module, resolver handler and Pages headers. Compare the combined hash across machines, since Nix store paths can differ by platform.
 
 ## Deploy
 
@@ -53,17 +53,17 @@ Run the [deploy workflow](.useful/workflows/deploy/workflow.yaml) from a trusted
 useful-v1 workflow run start .useful/workflows/deploy/workflow.yaml --input commit="$(git rev-parse HEAD)"
 ```
 
-Deploy clones the public repository, checks that the requested commit is the current head of `main`, runs CI and release, then checks `main` again. Only the upload step receives the Pages token. The workflow compares both live hostnames with the release hash and tests the demo, downloads and cross-site preference in a fresh browser.
+Deploy clones the public repository, checks that the requested commit is the current head of `main`, runs CI and release, then checks `main` again. Only the upload step receives the Pages token. The workflow compares both live hostnames with the release hash and tests the demo, download and cross-site preference in a fresh browser.
 
 If verification fails after upload, the new deployment may already be serving traffic. Check the live hash before retrying. Revert a bad change on `main` and deploy the revert.
 
 ## Publish a version
 
-The component and return page share the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. The [resolver exchange](docs/resolver.md) must still work with older embeds. The Internet-Draft has its own revision number.
+The component uses the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. Coordinate the [migration from the redirect protocol](docs/resolver.md#hosting-and-testing) before deployment. The Internet-Draft has its own revision number.
 
 1. Run `npm version patch --no-git-tag-version` (or `minor` or `major`). Commit both package files with the release changes and push to `main`.
-2. Write the release notes outside the checkout. Run the deploy workflow above for that commit. It tests the files, reproduces the build and checks the live downloads.
-3. From the same clean checkout with GitHub CLI authenticated, run `npm run release:github -- /path/to/notes.md`. This checks the remote commit, unused tag and both live site hashes. It then creates the GitHub release and tag at that commit with `promptto.js`, `promptto-return.html` and `SHA256SUMS`.
+2. Write the release notes outside the checkout. Run the deploy workflow above for that commit. It tests the files, reproduces the build and checks the live files.
+3. From the same clean checkout with GitHub CLI authenticated, run `npm run release:github -- /path/to/notes.md`. This checks the remote commit, unused tag and both live site hashes. It then creates the GitHub release and tag at that commit with `promptto.js` and `SHA256SUMS`.
 
 If publication fails after deployment, check GitHub for a draft or an existing tag before retrying. Never move a published tag. To verify the downloaded assets, run `shasum -a 256 -c SHA256SUMS` alongside both files.
 

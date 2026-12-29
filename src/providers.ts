@@ -47,12 +47,30 @@ const prefixes: Record<ProviderId, string> = {
   devin: "https://app.devin.ai/?prompt=",
 };
 
-export function listProviders(clients?: string | null) {
+export function registeredProviders(clients?: string | null) {
   const ids = clients == null ? adapters.map(a => a.id) : clients.split(/\s+/);
   return [...new Set(ids)].flatMap(id => {
     const adapter = adapters.find(a => a.id === id);
     return adapter ? [{ id: adapter.id, name: adapter.name }] : [];
   });
+}
+
+// iPadOS can request desktop pages with a Macintosh user agent.
+export const mobile = typeof navigator !== "undefined" &&
+  (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
+function prefix(id: ProviderId) {
+  if (mobile) {
+    if (id === "chatgpt") return "https://chatgpt.com/?q=";
+    if (id === "claude") return "https://claude.ai/new?q=";
+    if (!prefixes[id].startsWith("https://")) return;
+  }
+  return prefixes[id];
+}
+
+export function listProviders(clients?: string | null) {
+  return registeredProviders(clients).filter(p => prefix(p.id));
 }
 
 export type HandoffRequest = {
@@ -66,10 +84,12 @@ export function linksForDraft(draft: string, clients?: string | null) {
   if (/^\s*\/|@/m.test(draft) || draft.length > 4096) return [];
   const encoded = encodeURIComponent(draft);
   if (encoded.length > 4096) return [];
-  return listProviders(clients).flatMap(p => {
+  return registeredProviders(clients).flatMap(p => {
+    const start = prefix(p.id);
+    if (!start) return [];
     // VS Code decodes the URI query before Copilot Chat parses its parameters.
     const value = p.id === "vscode" ? encodeURIComponent(encoded) : encoded;
-    return value.length > 4096 ? [] : [{ ...p, url: prefixes[p.id] + value }];
+    return value.length > 4096 ? [] : [{ ...p, url: start + value }];
   });
 }
 

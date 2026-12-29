@@ -6,16 +6,16 @@ See the [project overview](../README.md) for the proposed link format and [devel
 
 Run `npm run dev` and open the [landing page](http://127.0.0.1:8000/). Click **Open in app** and choose an app. Click **Another prompt** to see how the same button works once you’ve picked an app. Use ▾ to switch apps or copy the prompt.
 
-The demo runs on the [domain resolver](resolver.md) itself, so it can save your shared choice directly. **Reset preference** clears that choice. Other sites keep their own cached choices.
+The demo runs on the [domain resolver](resolver.md) itself, so it can save your shared choice directly. **Reset preference** clears that choice. Sites can still have a cached choice.
 
 The [provider list](providers.md) covers desktop and web links. See [what each party receives](privacy.md).
 
 ## Embed
 
-To use our domain resolver, [download both files](https://promptto.link/#install) or run `npm run build`. This example serves `promptto.js` from `/assets/` and `promptto-return.html` from the root of your site. The build checks the 10 KiB gzip budget. The standalone formatter lives in `dist/draft.js` and requires no DOM.
+Load the hosted script once per page. To pin a version or avoid loading third-party code, [download the component](https://promptto.link/#install) or build it with `npm run build` and point `src` at your own copy.
 
 ```html
-<script type="module" src="/assets/promptto.js"></script>
+<script type="module" src="https://promptto.link/promptto.js"></script>
 <prompt-to resolver="https://promptto.link/">Explain this project to me.</prompt-to>
 
 <prompt-to resolver="https://promptto.link/" clients="chatgpt cursor">
@@ -23,7 +23,17 @@ To use our domain resolver, [download both files](https://promptto.link/#install
 </prompt-to>
 ```
 
-The `resolver` attribute enables [same-tab preference sharing](resolver.md#hosting-and-testing). Supply an absolute HTTPS URL without credentials, query or fragment. HTTP is allowed on loopback for development. The domain resolver must have a different origin. The component sends a one-time token, eligible app IDs and any explicit selection. It keeps the prompt and launch URL on the publisher page. A cached choice only applies to that resolver URL and must still be eligible. Other sites may remember different choices until you switch there.
+The `resolver` attribute enables [cross-site sharing](resolver.md). Use an absolute HTTPS URL on a different origin without credentials, query or fragment. HTTP is allowed on loopback for development. A named button opens the displayed app directly. Where supported, a hidden iframe refreshes the site’s cache on page load. Without silent access, an uncached desktop lookup or app change can open a popup. Phones and blocked popups use a local choice. See [publisher policies](resolver.md#publisher-policies) for CSP and opener settings.
+
+To skip the resolver and share a choice only between `example.com` and `docs.example.com`, use the same explicit parent domain on both sites.
+
+```html
+<prompt-to cookie-domain="example.com">
+  Explain this project to me.
+</prompt-to>
+```
+
+If you specify both attributes, the resolver takes precedence and the component ignores the cookie. Use the same configuration across siblings. Omit `cookie-domain` to avoid setting a cookie. All subdomains can read and change the cookie, so use a parent domain you trust. See [Who sees what?](privacy.md).
 
 Without `resolver`, **Open in app** opens the same dropdown immediately. Pick Claude and the button becomes **Open in Claude**. The next click opens Claude directly.
 

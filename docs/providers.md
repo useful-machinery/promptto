@@ -2,6 +2,12 @@
 
 Set the [clients attribute](component.md#provider-registry) to choose which apps appear and in what order.
 
+## Phones and tablets
+
+ChatGPT uses `https://chatgpt.com/?q=…` and Claude uses `https://claude.ai/new?q=…`. The other desktop links are hidden, even if listed in `clients`. The web apps below are still available. A desktop-only list leaves **Copy prompt**.
+
+In signed-out iPhone Safari tests, **ChatGPT submitted the prompt immediately**. Claude kept the prompt in the sign-in return URL. We haven’t verified what happens after sign-in.
+
 ## Desktop apps
 
 | App | Publisher ID | Deep link |
@@ -32,7 +38,7 @@ Set the [clients attribute](component.md#provider-registry) to choose which apps
 | [Google AI Studio](https://aistudio.google.com/) | `aistudio` |
 | [Devin Cloud](https://app.devin.ai/) | `devin` |
 
-**Open in** sends the prompt directly to the chosen web app in the current tab. The link omits the referrer, but the prompt appears in the URL and may be retained in browser history and provider logs. The provider may submit it immediately. This also applies to remembered choices.
+**Open in** sends the prompt directly to the chosen web app in a new tab with a resolver or the current tab without one. The link omits the referrer, but the prompt appears in the URL and may be retained in browser history and provider logs. The provider may submit it immediately. This also applies to remembered choices.
 
 ## Link selection
 

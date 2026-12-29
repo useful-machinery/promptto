@@ -17,20 +17,20 @@ sequenceDiagram
     participant B as Site B
     participant C as Claude
 
-    Note over A: You click Open in app
-    A->>R: Available app IDs
-    R-->>A: No saved choice
-    Note over A: You choose Claude from Site A’s dropdown
-    Note over A: Caches claude locally
+    Note over A: You choose Claude
+    A->>R: Save app ID (claude)
+    Note over R: Stores only the ID in your browser
+    R-->>A: claude
     A->>C: Site A’s prompt
-    A->>R: Available app IDs and your choice
-    Note over R: Saves only the app ID (claude)
-    R-->>A: Returns to Site A
-
-    Note over B: You click Open in app
-    B->>R: Available app IDs
-    R-->>B: claude
-    Note over B: Caches claude locally
+    alt Silent access available
+        B->>R: Ask on page load
+        R-->>B: claude
+        Note over B: You click Open in Claude
+    else Desktop without silent access or a cached choice
+        Note over B: You click Open in app
+        B->>R: Open popup with origin and token
+        R-->>B: Reply with claude and token
+    end
     B->>C: Site B’s prompt
 ```
 
@@ -40,11 +40,17 @@ The demo on the domain resolver uses the same preference as participating sites.
 
 The resolver accepts requests from any site. A site can ask for your saved app or change it without showing you a menu. The resolver checks the app ID, but it can’t verify that you picked it. A new site may then open a prompt in an app you didn’t expect. Use ▾ to choose the destination yourself.
 
-On a publisher’s site the component contacts the domain resolver only when you ask to open an app. The domain resolver sees the publisher’s origin, a one-time token, the list of available apps and any app you picked. Its host receives the usual request metadata (e.g., your IP address and your browser’s user agent).
+With `resolver`, a hidden iframe can contact the resolver when the page loads, before you click anything. The iframe request omits the referrer. Its host still receives normal request metadata, including your IP address and browser information. The resolver script learns the publisher’s origin from the browser’s message event. The publisher can learn your preferred app without a click.
 
-The [same-tab return](resolver.md#how-does-the-browser-get-back) uses the publisher’s session storage. A fingerprint of the page URL and prompt stays on the publisher’s origin so the component can detect a change before launching an app.
+On desktop, an uncached lookup or explicit app change without silent access can open a [resolver popup](resolver.md#how-the-popup-works) without a referrer. The popup receives the publisher’s origin, a one-time token and any app ID the reader selected. The publisher’s path, query string and prompt stay out of the exchange. The resolver replies with the token and an app ID or an empty result. No return page or session storage is needed.
 
-Sites can share a preference only when they use the same domain resolver in the same browser profile and storage is available. A site with a cached choice skips the lookup. Changing your choice elsewhere won’t update that cache.
+The publisher caches the app ID locally for each resolver. A named button opens that app without contacting the resolver again. Clearing the resolver’s preference doesn’t clear these local choices.
+
+The hosted script runs with the publisher’s page permissions. Loading it contacts the script host, even if you omit `resolver`. To control the code that runs on your page, serve a reviewed copy of `promptto.js` yourself.
+
+## Subdomain cookies
+
+With `cookie-domain` and no resolver, the publisher sets a cookie containing just the app ID. The browser sends the cookie to the chosen domain and its subdomains, including their servers. Their scripts can read and change it. The cookie lasts up to a year, uses `SameSite=Lax` and is marked `Secure` on HTTPS. The component sets no cookie by default.
 
 ## Opening a prompt
 

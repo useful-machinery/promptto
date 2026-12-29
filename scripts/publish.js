@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { digest } from "../.useful/workflows/release/artifact.ts";
 import verify from "../.useful/workflows/deploy/verify.ts";
 import pkg from "../package.json" with { type: "json" };
 import { buildSite } from "./resolver.js";
@@ -19,12 +20,12 @@ const commit = git("rev-parse", "HEAD");
 const remote = git("ls-remote", `https://github.com/${repo}.git`, "refs/heads/main", "refs/tags/" + tag);
 assert.equal(remote, commit + "\trefs/heads/main", "Expected current main and an unused tag");
 
-// Both downloads are embedded in the page verified by the deploy workflow.
-const { html, component, callback } = await buildSite();
-await verify({ sha256: hash(html) });
+// Verify all three public responses before publishing.
+const { html, component, handler } = await buildSite();
+await verify({ sha256: digest([html, component, handler]) });
 const directory = mkdtempSync(join(tmpdir(), "promptto-release-"));
 try {
-  const files = { "promptto.js": component, "promptto-return.html": callback };
+  const files = { "promptto.js": component };
   const sums = Object.entries(files).map(([name, data]) => hash(data) + "  " + name + "\n").join("");
   const assets = Object.entries({ ...files, "SHA256SUMS": sums }).map(([name, data]) => {
     const path = join(directory, name);

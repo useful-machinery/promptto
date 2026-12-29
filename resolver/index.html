@@ -7,7 +7,6 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{scripts}}; style-src {{styles}}; base-uri 'none'; form-action 'none'">
 <title>promptto — Like mailto, but for prompts</title>
 <meta name="description" content="Add an Open in app button to a prompt. Readers choose their favorite app once and open the next prompt in one click.">
-<script>{{resolver}}</script>
 <style>{{css}}</style>
 </head>
 <body>
@@ -36,8 +35,8 @@
     <div>
       <p><strong>Copy prompt</strong> is… fine? I just didn’t expect my job in the agentic era to be shuttling text between two windows on the same computer.</p>
       <p>We solved this for email decades ago. I put a <code>mailto:</code> link on a page, you click it and your preferred mail app opens. Lo! A miracle!</p>
-      <p>Let’s do the same for prompts. <strong>promptto</strong> is a web component that puts an <strong>Open in app</strong> button next to a prompt. Pick Claude once and the next one says <strong>Open in Claude</strong>.</p>
-      <p>Sites that use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> can read or change that choice. The prompt goes straight to your app.</p>
+      <p>Let’s do the same for prompts. <strong>promptto</strong> is a web component that puts an <strong>Open in app</strong> button next to a prompt. Once it knows your choice, the button says <strong>Open in Claude</strong>.</p>
+      <p>Sites that use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> can read or change your choice. Some browsers allow this on page load. The prompt goes straight to your app.</p>
     </div>
   </section>
   <section class="guide" id="install">
@@ -46,11 +45,11 @@
       <p class="version"><a href="https://github.com/useful-machinery/promptto/releases/tag/v{{version}}">v{{version}}</a></p>
     </hgroup>
     <div>
-      <p>Save <a id="download" download="promptto.js" hidden>promptto.js</a><noscript>promptto.js</noscript> next to your page and <a id="return" download="promptto-return.html" hidden>promptto-return.html</a><noscript>promptto-return.html</noscript> at the root of your site.</p>
+      <p>Use the hosted script below or <a id="download" download="promptto.js" hidden>download promptto.js</a> to host it yourself.</p>
       <p>Load the script once. Wrap each prompt in <code>&lt;prompt-to&gt;</code>.</p>
       <div class="snippet">
         <button id="copy" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button>
-        <pre><code id="code"><span>&lt;script</span> type=<i>"module"</i> src=<i>"./promptto.js"</i><span>&gt;&lt;/script&gt;</span>
+        <pre><code id="code"><span>&lt;script</span> type=<i>"module"</i> src=<i>"https://promptto.link/promptto.js"</i><span>&gt;&lt;/script&gt;</span>
 
 <span>&lt;prompt-to</span> resolver=<i>"https://promptto.link/"</i><span id="client-attribute"></span><span>&gt;</span>
   Explain this project to me.
@@ -62,7 +61,7 @@
     <h2>Customize it</h2>
     <div>
       <h3>Choose which apps to offer</h3>
-      <p>List <a href="https://github.com/useful-machinery/promptto/blob/main/docs/providers.md">app IDs</a> in the order you want them. Try <code>cursor chatgpt</code> or clear the list for <strong>Copy prompt</strong> only.</p>
+      <p>List <a href="https://github.com/useful-machinery/promptto/blob/main/docs/providers.md">app IDs</a> in the order you want them. Try <code>claude chatgpt</code> or clear the list for <strong>Copy prompt</strong> only.</p>
       <div id="editor" hidden>
         <label for="clients">Edit the list to update the <a href="#demo">demo</a> and <a href="#install">embed code</a>.</label>
         <textarea id="clients" rows="4" spellcheck="false" autocomplete="off"></textarea>
@@ -87,7 +86,6 @@
   <span role="status" id="feedback"></span>
 </footer>
 <script type="text/plain" id="component">{{component}}</script>
-<script type="text/plain" id="callback">{{callback}}</script>
 <script>{{site}}</script>
 </body>
 </html>
