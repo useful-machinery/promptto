@@ -38,6 +38,7 @@ prompt-to {
 .example .pt-split { border-end-end-radius: 0; border-start-end-radius: 0 }
 .example .pt-toggle { border-radius: 0 40px 40px 0; padding-right: 12px; width: 48px }
 .example .promptto-controls [role=status]:not(:empty) { width: 100%; padding-left: 0 }
+.handoff-note { margin-top: 12px; font-size: 14px; color: var(--muted); text-wrap: balance }
 #next { display: flex; align-items: center; gap: 7px; margin-top: 14px; padding: 6px; font-size: 14px }
 #next svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 #next:hover { text-decoration: underline; text-underline-offset: 4px }

@@ -59,7 +59,7 @@ If verification fails after upload, the new deployment may already be serving tr
 
 ## Publish a version
 
-The component uses the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. Coordinate the [migration from the redirect protocol](docs/resolver.md#hosting-and-testing) before deployment. The Internet-Draft has its own revision number.
+The component uses the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. Coordinate the [migration from the redirect protocol](docs/resolver.md#upgrading-from-v010) before deployment. The Internet-Draft has its own revision number.
 
 1. Run `npm version patch --no-git-tag-version` (or `minor` or `major`). Commit both package files with the release changes and push to `main`.
 2. Write the release notes outside the checkout. Run the deploy workflow above for that commit. It tests the files, reproduces the build and checks the live files.

@@ -28,9 +28,7 @@ This repo is a bridge. It gets us most of the way there with a few tradeoffs.
 
 ## Getting started
 
-Use our [domain resolver](docs/resolver.md) at [promptto.link](https://promptto.link/) so readers can use the app they’ve already picked on another site.
-
-Paste this into your page. The hosted script needs no files on your server.
+Paste these two elements into your page. Load the script once and wrap each prompt in `<prompt-to>`. There’s nothing to host.
 
 ```html
 <script type="module" src="https://promptto.link/promptto.js"></script>
@@ -40,9 +38,9 @@ Paste this into your page. The hosted script needs no files on your server.
 </prompt-to>
 ```
 
-Click **Open in app** to use your preferred app. If there’s no match, choose one from the dropdown. Once the site verifies your choice, the button names the app. Use ▾ to switch apps or copy the prompt without changing your choice. If no apps are eligible, the button says **Copy prompt**.
+Click **Open in app**. If you’ve already picked an app on another site that uses [promptto.link](https://promptto.link/), you may be all set. Otherwise, pick one. Use ▾ to switch apps or copy the prompt.
 
-To remember the choice only on your site, omit `resolver`.
+Omit `resolver` to remember the choice on your site alone.
 
 To pin a version, use a [GitHub release](https://github.com/useful-machinery/promptto/releases) and follow that version’s instructions. You can check the loaded version in the browser console with `customElements.get("prompt-to").version`.
 
@@ -52,9 +50,9 @@ The [component guide](docs/component.md) shows how to customize the component’
 
 ## How can we share someone’s preferred client across sites?
 
-Browsers keep each site’s local storage separate. If you pick Claude on one site, a second site can’t read that choice. What we can do is use a “[domain resolver](docs/resolver.md).” It’s a small page that saves your preferred app’s ID in its own local storage.
+Say you picked Claude on Site A. Site B can’t read Site A’s local storage. But both sites can ask the same [domain resolver](docs/resolver.md) which app you picked.
 
-**The domain resolver never receives the prompt.** Where the browser allows it, a hidden iframe reads your preference on page load. Without silent access, a desktop site with no saved choice uses a popup when you click **Open in app**. Phones use the on-page chooser. The page with your prompt stays put. Without a resolver, sibling sites can [share a cookie](docs/component.md#embed) with `cookie-domain="example.com"`.
+The resolver stores one app ID in your browser. **Your prompt goes straight to the app.**
 
 ```mermaid
 sequenceDiagram
@@ -64,27 +62,19 @@ sequenceDiagram
     participant C as Claude
 
     Note over A: You choose Claude
-    A->>R: Save app ID (claude)
-    Note over R: Stores only the ID in your browser
-    R-->>A: claude
+    A->>R: Remember “claude”
     A->>C: Site A’s prompt
-    alt Silent access available
-        B->>R: Ask on page load
-        R-->>B: claude
-        Note over B: You click Open in Claude
-    else Desktop without silent access or a cached choice
-        Note over B: You click Open in app
-        B->>R: Open popup with origin and token
-        R-->>B: Reply with claude and token
-    end
+    B->>R: Which app?
+    R-->>B: “claude”
+    Note over B: You click Open in Claude
     B->>C: Site B’s prompt
 ```
 
-Each site builds its own link to Claude. A named button opens the app it shows directly. If the browser blocks silent updates, the site may keep an older choice until you switch it with ▾.
+If your browser blocks sharing, each site remembers its own choice. **Open in Claude** always opens Claude, even if you’ve since picked another app elsewhere.
 
-Anyone can host a domain resolver. Each has its own preference store, so sites need to use the same one to share a choice.
+Anyone can host a resolver. Each has its own preference store. For sites on the same domain, a [shared cookie](docs/component.md#embed) may be enough.
 
-See [Who sees what](docs/privacy.md) for more details.
+See [browser compatibility](docs/resolver.md#browser-compatibility) and [who sees what](docs/privacy.md).
 
 ## Supported Apps
 

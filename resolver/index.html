@@ -19,6 +19,7 @@
   <section class="example" aria-labelledby="demo">
     <h2 id="demo">Example prompt</h2>
     <prompt-to>Write a resignation letter from the moon to the tides.</prompt-to>
+    <p class="handoff-note">Some apps send the prompt as soon as they open.</p>
     <button id="next" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg>
       Another prompt
@@ -36,7 +37,7 @@
       <p><strong>Copy prompt</strong> is… fine? I just didn’t expect my job in the agentic era to be shuttling text between two windows on the same computer.</p>
       <p>We solved this for email decades ago. I put a <code>mailto:</code> link on a page, you click it and your preferred mail app opens. Lo! A miracle!</p>
       <p>Let’s do the same for prompts. <strong>promptto</strong> is a web component that puts an <strong>Open in app</strong> button next to a prompt. Once it knows your choice, the button says <strong>Open in Claude</strong>.</p>
-      <p>Sites that use <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">promptto.link</a> can read or change your choice. Some browsers allow this on page load. The prompt goes straight to your app.</p>
+      <p>Pick an app once and promptto can remember it <a href="https://github.com/useful-machinery/promptto/blob/main/docs/resolver.md">across sites</a>. Your prompt goes straight to the app. The resolver never sees it.</p>
     </div>
   </section>
   <section class="guide" id="install">
@@ -45,7 +46,7 @@
       <p class="version"><a href="https://github.com/useful-machinery/promptto/releases/tag/v{{version}}">v{{version}}</a></p>
     </hgroup>
     <div>
-      <p>Use the hosted script below or <a id="download" download="promptto.js" hidden>download promptto.js</a> to host it yourself.</p>
+      <p>Paste these two elements into your page. There’s nothing to host. <a id="download" download="promptto.js" hidden>Download promptto.js for self-hosting</a></p>
       <p>Load the script once. Wrap each prompt in <code>&lt;prompt-to&gt;</code>.</p>
       <div class="snippet">
         <button id="copy" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1"/></svg><span>Copy</span></button>
