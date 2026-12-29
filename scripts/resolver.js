@@ -45,5 +45,10 @@ if (import.meta.main) {
   await writeFile("dist/promptto.js", component);
   await writeFile("dist/site/promptto.js", component);
   await writeFile("dist/site/resolve/index.html", handler);
-  await writeFile("dist/site/_headers", "/promptto.js\n  Access-Control-Allow-Origin: *\n");
+  // Prevent Cloudflare Web Analytics from injecting a beacon into the HTML.
+  await writeFile("dist/site/_headers", `/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/promptto.js
+  Access-Control-Allow-Origin: *
+`);
 }

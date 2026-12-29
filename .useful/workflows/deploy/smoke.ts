@@ -14,7 +14,12 @@ export default async function smoke() {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     const button = (name: string) => page.getByRole("button", { name, exact: true });
-    await page.goto("https://promptto.link/");
+    // Cloudflare can inject scripts into browser responses that fetch() never sees.
+    for (const path of ["resolve/", ""]) {
+      const response = await page.goto("https://promptto.link/" + path);
+      assert.ok(response && (await response.body()).equals(readFileSync("dist/site/" + path + "index.html")),
+        "Browser received modified HTML at /" + path);
+    }
     const prompt = page.locator("prompt-to");
     const first = await prompt.innerText();
     await button("Another prompt").click();
