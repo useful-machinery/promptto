@@ -1,8 +1,18 @@
 name: deploy
 on_failure: conclude
-concurrency: { key: promptto-production }
+concurrency: { key: promptto-production, pending: latest }
 inputs:
+  github: { type: connection, scope: trigger }
   commit: { type: text }
+triggers:
+  push:
+    on:
+      event:
+        connection: ${{ inputs.github }}
+        name: push
+        where: event.branch == "main"
+    inputs:
+      commit: ${{ event.commit }}
 tokens: [PROMPTTO_PAGES_TOKEN]
 steps:
   - id: checkout

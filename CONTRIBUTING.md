@@ -57,6 +57,38 @@ Deploy clones the public repository, checks that the requested commit is the cur
 
 If verification fails after upload, the new deployment may already be serving traffic. Check the live hash before retrying. Revert a bad change on `main` and deploy the revert.
 
+### Automate deployment with Useful Machinery
+
+The `push` declaration in `deploy` accepts pushes to `main` and passes the new commit to checkout. While one deployment runs, only the newest pending commit stays queued. CI and release run inside deploy. GitHub version publication remains manual.
+
+Use a dedicated shared runner for the Promptto organization. Install the tools above, including Node.js 24 and Chrome on macOS. On Linux, devenv supplies Chromium. Set the two Cloudflare variables above in the runner service environment. Limit access to the runner to trusted workflows and people. A shared runner executes code from the checkout on its host.
+
+```sh
+useful-v1 runner start --org promptto --shared --name promptto-deploy --concurrency 1
+```
+
+From a trusted checkout with dependencies installed, publish the workflow after changes to its definition, modules or called workflows. Useful Machinery uses the latest published version when it processes a push.
+
+```sh
+useful-v1 workflow publish .useful/workflows/deploy/workflow.yaml --org promptto --handle deploy
+```
+
+For the initial binding, verify `useful-machinery/promptto` in the organization's GitHub connection. Use the connection ID and the Promptto CI service account ID below. The operator needs `connection.use` and `service_account.use`. The service account needs `shared_runner.use`. The public checkout only needs GitHub events.
+
+```sh
+useful-v1 org connection grant "${connection:?}" --org promptto --workflow deploy \
+  --repository useful-machinery/promptto --events-only
+useful-v1 workflow trigger create --org promptto --workflow deploy --declaration push \
+  --connection "$connection" --repository useful-machinery/promptto --service-account "${account:?}"
+```
+
+Set `trigger` to the returned ID. Check the repository, branch filter and account before enabling production deployment.
+
+```sh
+useful-v1 workflow trigger show "${trigger:?}" --org promptto
+useful-v1 workflow trigger enable "$trigger" --org promptto
+```
+
 ## Publish a version
 
 The component uses the version in `package.json`. Use a patch for fixes and a minor for new features. Before 1.0, call out any breaking changes in a minor release. From 1.0 onward, breaking changes require a major release. Coordinate the [migration from the redirect protocol](docs/resolver.md#upgrading-from-v010) before deployment. The Internet-Draft has its own revision number.
