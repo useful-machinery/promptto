@@ -1,6 +1,6 @@
 ---
 title: The promptto URI Scheme
-docname: draft-romanko-promptto-00
+docname: draft-romanko-promptto-01
 category: info
 submissiontype: IETF
 v: 3
@@ -122,25 +122,8 @@ URIs. Producers SHOULD exclude secrets. Handlers MUST NOT log prompt text.
 
 # IANA Considerations
 
-IANA is requested to add the following entry to the Uniform Resource
-Identifier (URI) Schemes registry under {{?RFC7595}}.
-
-Scheme name:
-: promptto
-
-Status:
-: Provisional
-
-Applications/protocols that use this scheme name:
-: Proposed for publishers of prompts and interactive assistant clients.
-
-Contact:
-: Brian Romanko (brian@usefulmachinery.com)
-
-Change controller:
-: Brian Romanko (brian@usefulmachinery.com)
-
-References:
-: This document.
+IANA has provisionally registered the "promptto" URI scheme in the
+Uniform Resource Identifier (URI) Schemes registry. This document
+requires no further IANA action.
 
 --- back
