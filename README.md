@@ -18,6 +18,8 @@ We solved this for email [28 years ago](https://www.rfc-editor.org/rfc/rfc2368.h
 
 Building the AI equivalent of `mailto:` means getting a lot of humans to agree. Then there’s the chicken-and-egg problem. Why would you put a link on your site that no app can open? And why would anyone who makes an AI harness support a link nobody uses, especially when they already have one that opens their own app?
 
+IANA has [provisionally registered `promptto:`](https://www.iana.org/assignments/uri-schemes/prov/promptto). Now we just need to get the harness makers on board.
+
 This is going to be a slow burn. And in 2026, nobody does slow.
 
 This repo is a bridge. It gets us most of the way there with a few tradeoffs.
